@@ -17,7 +17,13 @@ export interface TreatmentPlan {
   branch: string | null;
   createdAt: string;
   updatedAt: string;
-  medicines: { name: string; dose: string | null; groupName: string }[];
+  medicines: {
+    name: string;
+    dose: string | null;
+    groupName: string;
+    category?: string;
+    instructions?: string | null;
+  }[];
   bloodWork: { name: string; groupName: string }[];
 }
 

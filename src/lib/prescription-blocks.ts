@@ -51,9 +51,9 @@ export function prescriptionBlocks<T extends BlockItem>(items: T[]): Prescriptio
   return [...blocks, { title: 'Other', groups: groupsOf(other) }].filter((block) => block.groups.length > 0);
 }
 
-export const usesGroupHowToUse = (item: { category: string }) => item.category === 'bhrt';
+export const usesGroupHowToUse = (item: { category?: string }) => item.category === 'bhrt';
 
-export function groupHowToUse(items: { category: string; instructions: string | null }[]) {
+export function groupHowToUse(items: { category?: string; instructions?: string | null }[]) {
   return [
     ...new Set(
       items

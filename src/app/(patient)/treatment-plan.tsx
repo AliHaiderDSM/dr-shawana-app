@@ -3,6 +3,7 @@ import { FlaskConical, NotebookPen, Pill, Stethoscope } from 'lucide-react-nativ
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
+import { HowToUseBox } from '@/components/prescription-sections';
 import { AppText } from '@/components/ui/app-text';
 import { Notice } from '@/components/ui/bits';
 import { RichTextView } from '@/components/ui/rich-text-view';
@@ -10,6 +11,7 @@ import { Screen } from '@/components/ui/screen';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useRefresh } from '@/hooks/use-refresh';
 import { formatDay } from '@/lib/format';
+import { groupHowToUse } from '@/lib/prescription-blocks';
 import { htmlToMarkup } from '@/lib/rich-text';
 import { colors, icon, radius, shadow, space } from '@/theme/tokens';
 import { type TreatmentPlan, useGetTreatmentPlansQuery } from '@/redux/features/prescriptions';
@@ -153,7 +155,12 @@ function ItemList({ items }: { items: { name: string; detail?: string | null }[]
 function SectionBody({ plan, section }: { plan: TreatmentPlan; section: Section }) {
   if (section === 'plan') return <RichTextView html={plan.plan} />;
   if (section === 'medicines')
-    return <ItemList items={plan.medicines.map((m) => ({ name: m.name, detail: m.dose }))} />;
+    return (
+      <View style={styles.medicines}>
+        <ItemList items={plan.medicines.map((m) => ({ name: m.name, detail: m.dose }))} />
+        <HowToUseBox lines={groupHowToUse(plan.medicines)} />
+      </View>
+    );
   return <ItemList items={plan.bloodWork.map((b) => ({ name: b.name, detail: b.groupName }))} />;
 }
 
@@ -240,6 +247,7 @@ export default function TreatmentPlanScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  medicines: { gap: space.sm },
   tabs: {
     flexDirection: 'row',
     padding: space.xs,

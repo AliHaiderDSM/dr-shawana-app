@@ -127,6 +127,7 @@ export interface PlanItem {
   groupName: string;
   name: string;
   dose: string | null;
+  instructions?: string | null;
 }
 
 export interface PatientFilePlan {

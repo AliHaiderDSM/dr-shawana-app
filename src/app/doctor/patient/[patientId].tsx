@@ -25,7 +25,8 @@ import { openChatWith } from '@/components/doctor/open-chat';
 import { Initials } from '@/components/doctor/parts';
 import { BloodWorkView } from '@/components/doctor/blood-work';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
-import { PrescriptionHeading, PrescriptionSections } from '@/components/prescription-sections';
+import { HowToUseBox, PrescriptionHeading, PrescriptionSections } from '@/components/prescription-sections';
+import { groupHowToUse } from '@/lib/prescription-blocks';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { RichTextView } from '@/components/ui/rich-text-view';
@@ -75,6 +76,15 @@ type PlanEntry = {
 };
 
 function PlanItemList({ items }: { items: PlanItem[] }) {
+  return (
+    <View style={styles.gap}>
+      <PlanItemRows items={items} />
+      <HowToUseBox lines={groupHowToUse(items)} />
+    </View>
+  );
+}
+
+function PlanItemRows({ items }: { items: PlanItem[] }) {
   return (
     <View style={styles.gap}>
       {items.map((item) => (

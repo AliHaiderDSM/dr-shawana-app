@@ -47,6 +47,20 @@ function ItemText({ item, first }: { item: SectionItem; first: boolean }) {
   );
 }
 
+export function HowToUseBox({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return null;
+  return (
+    <View style={styles.howToUse}>
+      <AppText weight="semibold">How to use:</AppText>
+      {lines.map((text) => (
+        <AppText key={text} selectable variant="label" tone="muted">
+          {text}
+        </AppText>
+      ))}
+    </View>
+  );
+}
+
 export function PrescriptionSections({ items }: { items: SectionItem[] }) {
   return (
     <View style={styles.blocks}>
@@ -66,16 +80,7 @@ export function PrescriptionSections({ items }: { items: SectionItem[] }) {
                     <ItemText key={`${group.name}-${index}`} item={item} first={index === 0} />
                   ))}
                 </AppText>
-                {howToUse.length ? (
-                  <View style={styles.howToUse}>
-                    <AppText weight="semibold">How to use:</AppText>
-                    {howToUse.map((text) => (
-                      <AppText key={text} selectable variant="label" tone="muted">
-                        {text}
-                      </AppText>
-                    ))}
-                  </View>
-                ) : null}
+                <HowToUseBox lines={howToUse} />
               </View>
             );
           })}
