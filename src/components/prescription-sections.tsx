@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
-import { prescriptionBlocks } from '@/lib/prescription-blocks';
-import { colors, space } from '@/theme/tokens';
+import { groupHowToUse, prescriptionBlocks, usesGroupHowToUse } from '@/lib/prescription-blocks';
+import { colors, radius, space } from '@/theme/tokens';
 
 export interface SectionItem {
   category: string;
@@ -38,7 +38,7 @@ function ItemText({ item, first }: { item: SectionItem; first: boolean }) {
       <AppText weight="semibold">{item.name}</AppText>
       {item.dose ? ` — ${item.dose}` : ''}
       {item.optional ? <AppText tone="muted"> (optional)</AppText> : null}
-      {item.instructions ? (
+      {item.instructions && !usesGroupHowToUse(item) ? (
         <AppText variant="label" tone="muted">
           {`\n     How to use: ${item.instructions}`}
         </AppText>
@@ -53,20 +53,32 @@ export function PrescriptionSections({ items }: { items: SectionItem[] }) {
       {prescriptionBlocks(items).map((block) => (
         <View key={block.title} style={styles.block}>
           <PrescriptionHeading title={block.title} />
-          <AppText selectable style={styles.body}>
-            {block.groups.map((group, groupIndex) => (
-              <AppText key={group.name}>
-                {groupIndex > 0 ? '\n\n' : ''}
-                <AppText variant="label" weight="semibold" tone="muted">
-                  {group.name}
+          {block.groups.map((group) => {
+            const howToUse = groupHowToUse(group.items);
+            return (
+              <View key={group.name} style={styles.group}>
+                <AppText selectable style={styles.body}>
+                  <AppText variant="label" weight="semibold" tone="muted">
+                    {group.name}
+                  </AppText>
+                  {'\n'}
+                  {group.items.map((item, index) => (
+                    <ItemText key={`${group.name}-${index}`} item={item} first={index === 0} />
+                  ))}
                 </AppText>
-                {'\n'}
-                {group.items.map((item, index) => (
-                  <ItemText key={`${group.name}-${index}`} item={item} first={index === 0} />
-                ))}
-              </AppText>
-            ))}
-          </AppText>
+                {howToUse.length ? (
+                  <View style={styles.howToUse}>
+                    <AppText weight="semibold">How to use:</AppText>
+                    {howToUse.map((text) => (
+                      <AppText key={text} selectable variant="label" tone="muted">
+                        {text}
+                      </AppText>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
         </View>
       ))}
     </View>
@@ -76,6 +88,13 @@ export function PrescriptionSections({ items }: { items: SectionItem[] }) {
 const styles = StyleSheet.create({
   blocks: { gap: space.lg },
   block: { gap: space.sm },
+  group: { gap: space.sm },
+  howToUse: {
+    gap: space.xs,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
+  },
   heading: {
     paddingBottom: space.xs,
     borderBottomWidth: 1,

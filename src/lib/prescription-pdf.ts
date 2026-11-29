@@ -13,12 +13,17 @@ import type { PatientProfile } from '@/redux/features/patient';
 import type { PrescriptionDetail } from '@/redux/features/prescriptions';
 import { colors } from '@/theme/tokens';
 import { formatDate, htmlToText } from './format';
-import { prescriptionBlocks } from './prescription-blocks';
+import { groupHowToUse, prescriptionBlocks, usesGroupHowToUse } from './prescription-blocks';
 
 const escape = (value: string | null | undefined) =>
   (value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const multiline = (value: string | null | undefined) => escape(value).replace(/\n/g, '<br>');
+
+const howToUseBox = (lines: string[]) =>
+  lines.length
+    ? `<div class="how-to-use"><strong>How to use:</strong>${lines.map((line) => `<p>${multiline(line)}</p>`).join('')}</div>`
+    : '';
 
 async function logoDataUri() {
   try {
@@ -62,6 +67,8 @@ function buildHtml(p: PrescriptionDetail, patient: PatientProfile | undefined, l
   ul { margin: 2px 0 0; padding-left: 20px; }
   li { margin-bottom: 6px; }
   .note { font-size: 11px; color: ${colors.textMuted}; }
+  .how-to-use { margin: 4px 0 8px; padding: 8px 10px; border-radius: 6px; background: ${colors.surfaceMuted}; }
+  .how-to-use p { margin: 4px 0 0; font-size: 11px; color: ${colors.textMuted}; }
   footer { margin-top: 28px; border-top: 1px solid ${colors.border}; padding-top: 8px; font-size: 10px; color: ${colors.textMuted}; text-align: center; }
 </style>
 </head>
@@ -100,10 +107,10 @@ function buildHtml(p: PrescriptionDetail, patient: PatientProfile | undefined, l
           (item) =>
             `<li><strong>${escape(item.name)}</strong>${item.dose ? ` — ${escape(item.dose)}` : ''}${
               item.optional ? ' <span class="muted">(optional)</span>' : ''
-            }${item.instructions ? `<div class="note">How to use: ${multiline(item.instructions)}</div>` : ''}</li>`,
+            }${item.instructions && !usesGroupHowToUse(item) ? `<div class="note">How to use: ${multiline(item.instructions)}</div>` : ''}</li>`,
         )
         .join('')}
-    </ul>`,
+    </ul>${howToUseBox(groupHowToUse(group.items))}`,
       )
       .join('')}
   </div>`,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { prescriptionBlocks } from './prescription-blocks';
+import { groupHowToUse, prescriptionBlocks } from './prescription-blocks';
 
 const item = (id: string, category: string, groupName: string | null) => ({ id, category, groupName });
 
@@ -24,5 +24,18 @@ describe('prescriptionBlocks', () => {
 
   it('returns nothing for an empty prescription', () => {
     expect(prescriptionBlocks([])).toEqual([]);
+  });
+});
+
+describe('groupHowToUse', () => {
+  it('lists each BHRT instruction of a group once, like the web prescription', () => {
+    expect(
+      groupHowToUse([
+        { category: 'bhrt', instructions: 'Apply on the inner arm at night' },
+        { category: 'bhrt', instructions: 'Apply on the inner arm at night ' },
+        { category: 'bhrt', instructions: null },
+        { category: 'supplement', instructions: 'After breakfast' },
+      ]),
+    ).toEqual(['Apply on the inner arm at night']);
   });
 });
