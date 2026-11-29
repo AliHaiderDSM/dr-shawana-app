@@ -13,7 +13,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.dsmclinic.app"
+      "bundleIdentifier": "com.dsmclinic.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.dsmclinic.app",
