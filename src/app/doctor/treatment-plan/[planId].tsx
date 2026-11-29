@@ -10,7 +10,6 @@ import { errorMessage } from '@/lib/errors';
 import { formatDay } from '@/lib/format';
 import {
   type PatientFilePlan,
-  type PlanOption,
   useAddDoctorTreatmentPlanMutation,
   useGetDoctorPatientFileQuery,
   useGetDoctorPlanOptionsQuery,
@@ -34,44 +33,25 @@ const COPY: Record<Focus | 'all', { title: string; add: string; empty: string }>
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
-const newestFirst = (a: PatientFilePlan, b: PatientFilePlan) =>
-  b.date.localeCompare(a.date) || (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
-
-function lastMedicineIds(plans: PatientFilePlan[], options: PlanOption[]) {
-  const last = [...plans]
-    .sort(newestFirst)
-    .find((p) => (p.items ?? []).some((i) => i.kind === 'medicine'));
-  const ids = (last?.items ?? [])
-    .filter((i) => i.kind === 'medicine')
-    .map(
-      (i) =>
-        options.find((o) => o.id === i.catalogItemId)?.id ??
-        options.find((o) => o.name.toLowerCase() === i.name.toLowerCase())?.id,
-    );
-  return [...new Set(ids.filter((id): id is string => Boolean(id)))];
-}
-
 function PlanEditor({
   planId,
   patientId,
   patientName,
   existing,
   focus,
-  prefillIds,
 }: {
   planId: string;
   patientId: string;
   patientName: string;
   existing: PatientFilePlan | undefined;
   focus: string | undefined;
-  prefillIds: string[];
 }) {
   const creating = !existing;
   const showText = !focus || focus === 'plan';
   const showMedicines = !focus || focus === 'medicines';
   const showBloodWork = !focus || focus === 'blood_work';
   const initialIds = (existing?.items ?? []).map((i) => i.catalogItemId);
-  const [ids, setIds] = useState<string[]>(creating ? prefillIds : initialIds);
+  const [ids, setIds] = useState<string[]>(initialIds);
   const options = useGetDoctorPlanOptionsQuery();
   const [add, adding] = useAddDoctorTreatmentPlanMutation();
   const [update, updating] = useUpdateDoctorTreatmentPlanMutation();
@@ -149,11 +129,9 @@ export default function DoctorTreatmentPlanScreen() {
   } = useLocalSearchParams<{ planId: string; patientId: string; focus?: string }>();
   const creating = planId === NEW_PLAN;
   const file = useGetDoctorPatientFileQuery(patientId, { skip: !patientId });
-  const prefillMedicines = creating && focus === 'medicines';
-  const options = useGetDoctorPlanOptionsQuery(undefined, { skip: !prefillMedicines });
   const existing = file.data?.plans?.find((p) => p.id === planId);
 
-  if (file.isLoading || (prefillMedicines && options.isLoading))
+  if (file.isLoading)
     return (
       <Screen>
         <CardSkeleton count={2} />
@@ -178,9 +156,6 @@ export default function DoctorTreatmentPlanScreen() {
       patientName={file.data.patient.name}
       existing={creating ? undefined : existing}
       focus={focus}
-      prefillIds={
-        prefillMedicines ? lastMedicineIds(file.data.plans ?? [], options.data?.medicines ?? []) : []
-      }
     />
   );
 }
