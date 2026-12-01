@@ -2,7 +2,7 @@
   "expo": {
     "name": "DSM Nexus",
     "slug": "dsm-clinic-patient",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "scheme": "dsmclinic",
     "platforms": [
       "ios",
@@ -81,7 +81,16 @@
         }
       ],
       "expo-asset",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "extra": {
       "router": {},
