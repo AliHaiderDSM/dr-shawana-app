@@ -659,7 +659,24 @@ export default function DoctorPatientFileScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
-      {fromChat ? <Stack.Screen options={{ title: p.name }} /> : null}
+      {fromChat ? (
+        <Stack.Screen
+          options={{
+            headerTitle: () => (
+              <View style={styles.headerTitle}>
+                <AppText weight="semibold" numberOfLines={1} style={styles.headerName}>
+                  {p.name}
+                </AppText>
+                {p.patientNo ? (
+                  <AppText variant="caption" style={styles.headerId}>
+                    #{p.patientNo}
+                  </AppText>
+                ) : null}
+              </View>
+            ),
+          }}
+        />
+      ) : null}
       {fromChat ? null : (
         <View style={styles.hero}>
           <View style={styles.heroTop}>
@@ -669,7 +686,14 @@ export default function DoctorPatientFileScreen() {
                 {p.name}
               </AppText>
               <AppText variant="caption" style={styles.heroMuted}>
-                {[p.phone, p.age !== null ? `${p.age} years` : null, p.city].filter(Boolean).join(' · ')}
+                {[
+                  p.patientNo ? `#${p.patientNo}` : null,
+                  p.phone,
+                  p.age !== null ? `${p.age} years` : null,
+                  p.city,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </AppText>
             </View>
           </View>
@@ -786,6 +810,9 @@ const styles = StyleSheet.create({
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   heroText: { color: colors.textInverse },
   heroMuted: { color: colors.textInverseMuted },
+  headerTitle: { alignItems: 'center' },
+  headerName: { color: colors.text },
+  headerId: { color: colors.textMuted },
   vitals: { flexDirection: 'row', gap: space.sm },
   vital: {
     flexDirection: 'row',

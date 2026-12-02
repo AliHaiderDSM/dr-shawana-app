@@ -167,6 +167,7 @@ export interface PatientFileRecord {
 export interface PatientFile {
   patient: {
     id: string;
+    patientNo: number;
     name: string;
     phone: string;
     age: number | null;
