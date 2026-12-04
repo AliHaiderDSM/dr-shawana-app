@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { store } from '@/redux/store';
 import { colors } from '@/theme/tokens';
 import { restoreSession } from '@/redux/features/auth';
+import { AppUpdateGate } from '@/components/app-update-gate';
 
 function Navigator() {
   const dispatch = useAppDispatch();
@@ -39,6 +40,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <Navigator />
+        <AppUpdateGate />
       </SafeAreaProvider>
     </Provider>
   );
