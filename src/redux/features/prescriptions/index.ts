@@ -27,4 +27,10 @@ export const prescriptionsApi = baseApi.injectEndpoints({
 
 export const { useGetPrescriptionsQuery, useGetPrescriptionQuery, useGetTreatmentPlansQuery } =
   prescriptionsApi;
-export type { PrescriptionDetail, PrescriptionItem, PrescriptionSummary, TreatmentPlan } from './types';
+export type {
+  PrescriptionDetail,
+  PrescriptionItem,
+  PrescriptionNotes,
+  PrescriptionSummary,
+  TreatmentPlan,
+} from './types';

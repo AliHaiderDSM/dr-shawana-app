@@ -1,3 +1,4 @@
+import type { PrescriptionNotes } from '@/redux/features/prescriptions';
 import type { UploadableFile } from '@/types/api';
 
 export interface DoctorHome {
@@ -95,6 +96,7 @@ export interface PatientFilePrescription {
   diagnosis: string;
   followupDate: string | null;
   planTreatment: string | null;
+  notes: PrescriptionNotes | null;
   consultationId?: string | null;
   doctor: string | null;
   branch?: string | null;

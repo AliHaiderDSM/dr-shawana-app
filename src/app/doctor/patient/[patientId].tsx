@@ -303,7 +303,7 @@ function Prescriptions({ file }: { file: PatientFile }) {
                     <AppText selectable>{p.diagnosis.trim()}</AppText>
                   </View>
                 ) : null}
-                <PrescriptionSections items={p.items} />
+                <PrescriptionSections items={p.items} notes={p.notes} />
                 {hasPlan(p.planTreatment) || p.followupDate ? (
                   <View style={styles.gap}>
                     <PrescriptionHeading title="Plan of treatment" />
