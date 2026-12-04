@@ -1,4 +1,4 @@
-import { FileText, ImageIcon, RotateCcw, ScanLine, Upload, X } from 'lucide-react-native';
+import { FileText, ImageIcon, Plus, RotateCcw, ScanLine, Upload, X } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
@@ -15,10 +15,16 @@ import {
   useUploadDocumentMutation,
 } from '@/redux/features/documents';
 import type { UploadableFile } from '@/types/api';
-import { MAX_UPLOAD_BYTES, pickDocumentFile, pickImageFile, validateFile } from '@/utils/files';
+import {
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_FILES,
+  pickDocumentFiles,
+  pickImageFiles,
+  validateFile,
+} from '@/utils/files';
 
 export function UploadPanel() {
-  const [file, setFile] = useState<UploadableFile | null>(null);
+  const [files, setFiles] = useState<UploadableFile[]>([]);
   const [type, setType] = useState<DocumentType>('medical_record');
   const [title, setTitle] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -26,14 +32,27 @@ export function UploadPanel() {
   const [scan, { isLoading: scanning }] = useScanDocumentMutation();
   const handle = useRef<{ abort: () => void } | null>(null);
 
-  const choose = (picked: UploadableFile) => {
-    const invalid = validateFile(picked);
-    setProblem(invalid);
-    setFile(invalid ? null : picked);
+  const addFiles = (current: UploadableFile[], picked: UploadableFile[]) => {
     reset();
+    const room = MAX_UPLOAD_FILES - current.length;
+    const valid: UploadableFile[] = [];
+    let firstError: string | null = null;
+    for (const file of picked) {
+      const invalid = validateFile(file);
+      if (invalid) {
+        firstError ??= invalid;
+        continue;
+      }
+      valid.push(file);
+    }
+    const tooMany = valid.length > room;
+    setProblem(
+      tooMany ? `You can add at most ${MAX_UPLOAD_FILES} files at a time.` : firstError,
+    );
+    setFiles([...current, ...valid.slice(0, room)]);
   };
 
-  const pick = (kind: DocumentType) =>
+  const pickInto = (kind: DocumentType, current: UploadableFile[]) =>
     Alert.alert(
       kind === 'imaging' ? 'Add imaging' : 'Add a PDF or file',
       kind === 'imaging'
@@ -43,19 +62,19 @@ export function UploadPanel() {
         {
           text: 'Files',
           onPress: () =>
-            void pickDocumentFile().then((picked) => {
-              if (!picked) return;
+            void pickDocumentFiles(MAX_UPLOAD_FILES - current.length).then((picked) => {
+              if (picked.length === 0) return;
               setType(kind);
-              choose(picked);
+              addFiles(current, picked);
             }),
         },
         {
           text: 'Photos',
           onPress: () =>
-            void pickImageFile(false).then((picked) => {
-              if (!picked) return;
+            void pickImageFiles(MAX_UPLOAD_FILES - current.length).then((picked) => {
+              if (picked.length === 0) return;
               setType(kind);
-              choose(picked);
+              addFiles(current, picked);
             }),
         },
         { text: 'Cancel', style: 'cancel' },
@@ -63,14 +82,21 @@ export function UploadPanel() {
       { cancelable: true },
     );
 
+  const pick = (kind: DocumentType) => pickInto(kind, files);
+  const removeAt = (index: number) => {
+    setFiles((current) => current.filter((_, i) => i !== index));
+    setProblem(null);
+    reset();
+  };
+
   const start = async () => {
-    if (!file || busy) return;
-    const request = upload({ file, title: title.trim(), type });
+    if (files.length === 0 || busy) return;
+    const request = upload({ files, title: title.trim(), type });
     handle.current = request;
     let saved;
     try {
       saved = await request.unwrap();
-      setFile(null);
+      setFiles([]);
       setTitle('');
     } catch {
       return;
@@ -101,7 +127,8 @@ export function UploadPanel() {
     <Card>
       <AppText variant="subheading">Add a report</AppText>
       <AppText variant="label" tone="muted">
-        PDF or photo, up to {formatSize(MAX_UPLOAD_BYTES)}. Your doctor sees it with your records.
+        PDF or photo, up to {MAX_UPLOAD_FILES} files, each up to {formatSize(MAX_UPLOAD_BYTES)}. Your doctor
+        sees them with your records.
       </AppText>
 
       {scanning ? (
@@ -111,47 +138,56 @@ export function UploadPanel() {
             Reading your report… keep the app open.
           </AppText>
         </View>
-      ) : !file ? (
+      ) : files.length === 0 ? (
         <View style={styles.pickers}>
           <PickButton label="PDF or file" icon={FileText} onPress={() => pick('medical_record')} />
           <PickButton label="Imaging" icon={ScanLine} onPress={() => pick('imaging')} />
         </View>
       ) : (
-        <View style={styles.picked}>
-          {file.mimeType === 'application/pdf' ? (
-            <FileText size={icon.md} color={colors.primary} />
-          ) : (
-            <ImageIcon size={icon.md} color={colors.primary} />
-          )}
-          <View style={styles.flex}>
-            <AppText variant="label" numberOfLines={2}>
-              {file.name}
-            </AppText>
-            <AppText variant="caption" tone="muted">
-              {type === 'imaging' ? 'Imaging' : 'PDF or file'}
-              {file.size ? ` · ${formatSize(file.size)}` : ''}
-            </AppText>
-          </View>
-          {!busy ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Remove the chosen file"
-              onPress={() => {
-                setFile(null);
-                reset();
-              }}
-              hitSlop={8}
-              style={styles.remove}
-            >
-              <X size={icon.md} color={colors.textMuted} />
-            </Pressable>
+        <View style={styles.list}>
+          {files.map((file, index) => (
+            <View key={`${file.uri}-${index}`} style={styles.picked}>
+              {file.mimeType === 'application/pdf' ? (
+                <FileText size={icon.md} color={colors.primary} />
+              ) : (
+                <ImageIcon size={icon.md} color={colors.primary} />
+              )}
+              <View style={styles.flex}>
+                <AppText variant="label" numberOfLines={2}>
+                  {file.name}
+                </AppText>
+                <AppText variant="caption" tone="muted">
+                  {type === 'imaging' ? 'Imaging' : 'PDF or file'}
+                  {file.size ? ` · ${formatSize(file.size)}` : ''}
+                </AppText>
+              </View>
+              {!busy ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${file.name}`}
+                  onPress={() => removeAt(index)}
+                  hitSlop={8}
+                  style={styles.remove}
+                >
+                  <X size={icon.md} color={colors.textMuted} />
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+          {!busy && files.length < MAX_UPLOAD_FILES ? (
+            <Button
+              label="Add more files"
+              icon={Plus}
+              variant="ghost"
+              onPress={() => pick(type)}
+            />
           ) : null}
         </View>
       )}
 
       {problem ? <Notice tone="warning">{problem}</Notice> : null}
 
-      {file ? (
+      {files.length > 0 ? (
         <>
           <TextField
             label="Title (optional)"
@@ -181,7 +217,11 @@ export function UploadPanel() {
               <Button label="Try again" icon={RotateCcw} onPress={() => void start()} />
             </>
           ) : (
-            <Button label="Upload report" icon={Upload} onPress={() => void start()} />
+            <Button
+              label={files.length > 1 ? `Upload ${files.length} files` : 'Upload report'}
+              icon={Upload}
+              onPress={() => void start()}
+            />
           )}
         </>
       ) : null}
@@ -215,6 +255,7 @@ function PickButton({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  list: { gap: space.sm },
   pickers: { flexDirection: 'row', gap: space.sm },
   pick: {
     flex: 1,

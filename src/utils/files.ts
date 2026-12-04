@@ -6,6 +6,8 @@ import type { UploadableFile } from '@/types/api';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+export const MAX_UPLOAD_FILES = 5;
+
 export const VOICE_TYPE = 'audio/mp4';
 
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -51,6 +53,41 @@ export async function pickDocumentFile(): Promise<UploadableFile | null> {
     mimeType: normalizeType(asset.name, asset.mimeType),
     size: asset.size ?? null,
   };
+}
+
+export async function pickDocumentFiles(limit = MAX_UPLOAD_FILES): Promise<UploadableFile[]> {
+  const result = await DocumentPicker.getDocumentAsync({
+    type: [...UPLOAD_TYPES],
+    multiple: true,
+    copyToCacheDirectory: true,
+  });
+  if (result.canceled) return [];
+  return result.assets.slice(0, limit).map((asset) => ({
+    uri: asset.uri,
+    name: asset.name,
+    mimeType: normalizeType(asset.name, asset.mimeType),
+    size: asset.size ?? null,
+  }));
+}
+
+export async function pickImageFiles(limit = MAX_UPLOAD_FILES): Promise<UploadableFile[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 0.8,
+    exif: false,
+    allowsMultipleSelection: true,
+    selectionLimit: limit,
+  });
+  if (result.canceled) return [];
+  return result.assets.map((asset) => {
+    const name = asset.fileName ?? `photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    return {
+      uri: asset.uri,
+      name,
+      mimeType: normalizeType(name, asset.mimeType ?? 'image/jpeg'),
+      size: asset.fileSize ?? null,
+    };
+  });
 }
 
 export async function pickImageFile(camera: boolean): Promise<UploadableFile | null> {

@@ -29,7 +29,7 @@ export interface DocumentScan {
 }
 
 export interface UploadDocumentInput {
-  file: UploadableFile;
+  files: UploadableFile[];
   title: string;
   type: DocumentType;
 }

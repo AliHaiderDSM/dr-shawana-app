@@ -1,6 +1,6 @@
 import type { SignedUrl } from '@/types/api';
 import { baseApi, unwrapData } from '../../api/baseApi';
-import { fileUpload } from '../../api/formData';
+import { filesUpload } from '../../api/formData';
 import { LIST } from '../../api/tagTypes';
 import type { DocumentScan, MedicalDocument, UploadDocumentInput } from './types';
 
@@ -17,8 +17,8 @@ export const documentsApi = baseApi.injectEndpoints({
       keepUnusedDataFor: 0,
     }),
     uploadDocument: build.mutation<MedicalDocument | null, UploadDocumentInput>({
-      query: ({ file, title, type }) =>
-        fileUpload('/patient/documents', 'files', file, { type, ...(title ? { title } : {}) }),
+      query: ({ files, title, type }) =>
+        filesUpload('/patient/documents', 'files', files, { type, ...(title ? { title } : {}) }),
       transformResponse: unwrapData<MedicalDocument | null>,
       invalidatesTags: (_result, error) =>
         error ? [] : [{ type: 'Document', id: LIST }, { type: 'MedicalHistory', id: LIST }, 'Overview'],
