@@ -17,6 +17,8 @@ import { useRefresh } from '@/hooks/use-refresh';
 import { greeting, initials } from '@/lib/format';
 import { colors, icon, radius, space, touch } from '@/theme/tokens';
 import { useGetDoctorHomeQuery } from '@/redux/features/doctor';
+import { useGetDoctorAnnouncementsQuery } from '@/redux/features/announcements';
+import { AnnouncementPopup } from '@/components/announcement-popup';
 
 const HOME_LIMIT = 5;
 
@@ -72,6 +74,7 @@ export default function DoctorHomeScreen() {
   const home = useGetDoctorHomeQuery();
   const { refreshing, onRefresh } = useRefresh(home.refetch);
   const h = home.data;
+  const announcements = useGetDoctorAnnouncementsQuery().data;
 
   return (
     <Screen edges={['top', 'left', 'right']} refreshing={refreshing} onRefresh={onRefresh}>
@@ -205,6 +208,7 @@ export default function DoctorHomeScreen() {
           )}
         </>
       )}
+      <AnnouncementPopup announcements={announcements} />
     </Screen>
   );
 }
