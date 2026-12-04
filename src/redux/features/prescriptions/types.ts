@@ -37,7 +37,12 @@ export interface PrescriptionItem {
   optional: boolean;
 }
 
+export type PrescriptionNotes = Partial<
+  Record<'blood' | 'imaging' | 'supplements' | 'skinCare' | 'hairCare', string | null>
+>;
+
 export interface PrescriptionDetail extends PrescriptionSummary {
   planTreatment: string | null;
+  notes: PrescriptionNotes | null;
   items: PrescriptionItem[];
 }

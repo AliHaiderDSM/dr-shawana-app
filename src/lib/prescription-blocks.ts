@@ -11,12 +11,14 @@ export const PRESCRIPTION_CATEGORY_LABELS: Record<string, string> = {
   symptom: 'Symptom care',
 };
 
-const BLOCKS: { title: string; categories: string[] }[] = [
-  { title: 'Blood work', categories: ['lab'] },
-  { title: 'Imaging', categories: ['imaging', 'genetic'] },
-  { title: 'Supplements', categories: ['supplement', 'medicine', 'glp'] },
-  { title: 'Skin care', categories: ['skin_care'] },
-  { title: 'Hair care', categories: ['hair_care'] },
+export type NoteKey = 'blood' | 'imaging' | 'supplements' | 'skinCare' | 'hairCare';
+
+const BLOCKS: { title: string; categories: string[]; note?: NoteKey }[] = [
+  { title: 'Blood work', categories: ['lab'], note: 'blood' },
+  { title: 'Imaging', categories: ['imaging', 'genetic'], note: 'imaging' },
+  { title: 'Supplements', categories: ['supplement', 'medicine', 'glp'], note: 'supplements' },
+  { title: 'Skin care', categories: ['skin_care'], note: 'skinCare' },
+  { title: 'Hair care', categories: ['hair_care'], note: 'hairCare' },
   { title: 'Treatments', categories: ['bhrt'] },
   { title: 'Symptoms', categories: ['symptom'] },
 ];
@@ -30,6 +32,7 @@ export interface BlockItem {
 
 export interface PrescriptionBlock<T> {
   title: string;
+  note?: NoteKey;
   groups: { name: string; items: T[] }[];
 }
 
@@ -45,6 +48,7 @@ function groupsOf<T extends BlockItem>(items: T[]) {
 export function prescriptionBlocks<T extends BlockItem>(items: T[]): PrescriptionBlock<T>[] {
   const blocks = BLOCKS.map((block) => ({
     title: block.title,
+    note: block.note,
     groups: groupsOf(items.filter((item) => block.categories.includes(item.category))),
   }));
   const other = items.filter((item) => !KNOWN.has(item.category));

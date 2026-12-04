@@ -13,7 +13,15 @@ import type { PatientProfile } from '@/redux/features/patient';
 import type { PrescriptionDetail } from '@/redux/features/prescriptions';
 import { colors } from '@/theme/tokens';
 import { formatDate, htmlToText } from './format';
-import { groupHowToUse, prescriptionBlocks, usesGroupHowToUse } from './prescription-blocks';
+import { groupHowToUse, type NoteKey, prescriptionBlocks, usesGroupHowToUse } from './prescription-blocks';
+
+const NOTE_LABELS: Record<NoteKey, string> = {
+  blood: 'Additional notes (blood work)',
+  imaging: 'Additional notes (imaging)',
+  supplements: 'Additional notes (supplements)',
+  skinCare: 'Additional notes (skin care)',
+  hairCare: 'Additional notes (hair care)',
+};
 
 const escape = (value: string | null | undefined) =>
   (value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -95,8 +103,9 @@ function buildHtml(p: PrescriptionDetail, patient: PatientProfile | undefined, l
   </div>
   ${p.diagnosis?.trim() ? `<div class="block"><span class="muted">Diagnosis: </span><strong>${multiline(p.diagnosis.trim())}</strong></div>` : ''}
   ${prescriptionBlocks(p.items)
-    .map(
-      (block) => `<div class="block">
+    .map((block) => {
+      const note = block.note ? p.notes?.[block.note]?.trim() : null;
+      return `<div class="block">
     <div class="heading">${escape(block.title)}</div>
     ${block.groups
       .map(
@@ -112,9 +121,9 @@ function buildHtml(p: PrescriptionDetail, patient: PatientProfile | undefined, l
         .join('')}
     </ul>${howToUseBox(groupHowToUse(group.items))}`,
       )
-      .join('')}
-  </div>`,
-    )
+      .join('')}${note && block.note ? `<div class="note"><strong>${escape(NOTE_LABELS[block.note])}:</strong> ${multiline(note)}</div>` : ''}
+  </div>`;
+    })
     .join('')}
   ${plan || p.followupDate ? `<div class="block"><div class="heading">Plan of treatment</div>${plan ? `<div>${multiline(plan)}</div>` : ''}${p.followupDate ? field('Follow up date', formatDate(p.followupDate)) : ''}</div>` : ''}
   <footer>Take medicines only as your doctor advised.</footer>

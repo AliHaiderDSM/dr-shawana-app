@@ -82,7 +82,7 @@ export default function PrescriptionDetailScreen() {
             </View>
           ) : null}
 
-          <PrescriptionSections items={p.items} />
+          <PrescriptionSections items={p.items} notes={p.notes} />
 
           {plan || p.followupDate ? (
             <View style={styles.block}>
