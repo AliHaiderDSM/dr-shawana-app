@@ -19,7 +19,7 @@ export default function DoctorChatScreen() {
     name,
   } = useLocalSearchParams<{ conversationId: string; patientId?: string; name?: string }>();
   const dispatch = useAppDispatch();
-  const patient = useGetDoctorPatientsQuery('', {
+  const patient = useGetDoctorPatientsQuery({}, {
     selectFromResult: ({ data }) => ({ data: data?.find((p) => p.conversationId === conversationId) }),
   }).data;
   const title = patient?.name || name || 'Patient';

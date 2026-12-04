@@ -57,6 +57,7 @@ export interface DoctorAppointmentsPage {
 
 export interface DoctorPatient {
   id: string;
+  patientNo: number;
   name: string;
   phone: string;
   city: string;

@@ -8,7 +8,7 @@ import { colors, space } from '@/theme/tokens';
 import { useGetDoctorPatientsQuery } from '@/redux/features/doctor';
 
 export default function DoctorMessagesScreen() {
-  const patients = useGetDoctorPatientsQuery('');
+  const patients = useGetDoctorPatientsQuery({});
   const { refreshing, onRefresh } = useRefresh(patients.refetch);
   const chats = (patients.data ?? [])
     .filter((p) => p.conversationId && p.lastMessageAt)

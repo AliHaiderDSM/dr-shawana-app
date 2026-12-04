@@ -44,7 +44,7 @@ export default function DoctorMedicinesPickScreen() {
     const timer = setTimeout(() => setSearch(input.trim()), 300);
     return () => clearTimeout(timer);
   }, [input]);
-  const patients = useGetDoctorPatientsQuery(search);
+  const patients = useGetDoctorPatientsQuery({ search: search || undefined });
   const { refreshing, onRefresh } = useRefresh(patients.refetch);
 
   return (

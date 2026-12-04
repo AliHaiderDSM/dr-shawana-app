@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { MessageCircle, Search, Users } from 'lucide-react-native';
+import { Hash, MessageCircle, Search, Users } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { openChatWith } from '@/components/doctor/open-chat';
@@ -25,6 +25,7 @@ function PatientCard({
   onMessage: () => void;
 }) {
   const sub = [
+    patient.patientNo ? `#${patient.patientNo}` : null,
     patient.phone,
     patient.city,
     patient.nextVisit
@@ -81,12 +82,21 @@ function PatientCard({
 
 export default function DoctorPatientsScreen() {
   const [input, setInput] = useState('');
+  const [idInput, setIdInput] = useState('');
   const [search, setSearch] = useState('');
+  const [patientNo, setPatientNo] = useState('');
   useEffect(() => {
     const timer = setTimeout(() => setSearch(input.trim()), 300);
     return () => clearTimeout(timer);
   }, [input]);
-  const patients = useGetDoctorPatientsQuery(search);
+  useEffect(() => {
+    const timer = setTimeout(() => setPatientNo(idInput.replace(/\D/g, '')), 300);
+    return () => clearTimeout(timer);
+  }, [idInput]);
+  const patients = useGetDoctorPatientsQuery({
+    search: search || undefined,
+    patientNo: patientNo ? Number(patientNo) : undefined,
+  });
   const [openChat] = useOpenDoctorChatMutation();
   const [openingId, setOpeningId] = useState<string | null>(null);
   const { refreshing, onRefresh } = useRefresh(patients.refetch);
@@ -98,18 +108,34 @@ export default function DoctorPatientsScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={styles.searchWrap}>
-        <Search size={icon.md} color={colors.textMuted} />
-        <TextInput
-          value={input}
-          onChangeText={setInput}
-          placeholder="Search by name or phone"
-          placeholderTextColor={colors.textMuted}
-          maxFontSizeMultiplier={maxFontScale}
-          accessibilityLabel="Search patients"
-          autoCorrect={false}
-          style={styles.search}
-        />
+      <View style={styles.searchRow}>
+        <View style={[styles.searchWrap, styles.nameWrap]}>
+          <Search size={icon.md} color={colors.textMuted} />
+          <TextInput
+            value={input}
+            onChangeText={setInput}
+            placeholder="Name or phone"
+            placeholderTextColor={colors.textMuted}
+            maxFontSizeMultiplier={maxFontScale}
+            accessibilityLabel="Search patients by name or phone"
+            autoCorrect={false}
+            style={styles.search}
+          />
+        </View>
+        <View style={[styles.searchWrap, styles.idWrap]}>
+          <Hash size={icon.md} color={colors.textMuted} />
+          <TextInput
+            value={idInput}
+            onChangeText={setIdInput}
+            placeholder="ID"
+            placeholderTextColor={colors.textMuted}
+            maxFontSizeMultiplier={maxFontScale}
+            accessibilityLabel="Search patients by ID"
+            keyboardType="number-pad"
+            autoCorrect={false}
+            style={styles.search}
+          />
+        </View>
       </View>
       {patients.isLoading ? (
         <View style={styles.pad}>
@@ -133,10 +159,10 @@ export default function DoctorPatientsScreen() {
           ListEmptyComponent={
             <EmptyState
               icon={Users}
-              title={search ? 'No patient found' : 'No patients yet'}
+              title={search || patientNo ? 'No patient found' : 'No patients yet'}
               message={
-                search
-                  ? 'Try another name or phone number.'
+                search || patientNo
+                  ? 'Try another name, phone number or ID.'
                   : 'Patients you see in any branch appear here after their first appointment.'
               }
             />
@@ -151,13 +177,18 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   pad: { padding: space.lg },
   flex: { flex: 1, minWidth: 0, gap: space.xxs },
-  searchWrap: {
+  searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
     marginHorizontal: space.lg,
     marginTop: space.sm,
     marginBottom: space.xs,
+  },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
     paddingHorizontal: space.md,
     minHeight: touch.minHeight,
     borderRadius: radius.lg,
@@ -165,6 +196,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  nameWrap: { flex: 1 },
+  idWrap: { width: 110 },
   search: { flex: 1, fontSize: fontSize.md, color: colors.text, paddingVertical: space.sm },
   list: { padding: space.lg, gap: space.md, flexGrow: 1 },
   card: {

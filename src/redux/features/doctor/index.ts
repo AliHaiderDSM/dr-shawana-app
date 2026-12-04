@@ -30,8 +30,14 @@ export const doctorApi = baseApi.injectEndpoints({
       transformResponse: unwrapData<DoctorHome>,
       providesTags: [{ type: 'DoctorHome', id: LIST }],
     }),
-    getDoctorPatients: build.query<DoctorPatient[], string>({
-      query: (search) => ({ url: '/doctor/patients', params: search ? { search } : undefined }),
+    getDoctorPatients: build.query<DoctorPatient[], { search?: string; patientNo?: number }>({
+      query: ({ search, patientNo }) => ({
+        url: '/doctor/patients',
+        params: {
+          ...(search ? { search } : {}),
+          ...(patientNo ? { patientNo } : {}),
+        },
+      }),
       transformResponse: unwrapData<DoctorPatient[]>,
       providesTags: [{ type: 'DoctorPatient', id: LIST }],
     }),
