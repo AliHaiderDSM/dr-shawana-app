@@ -18,11 +18,13 @@ import {
   Ruler,
   Scale,
   Stethoscope,
+  Tags,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { openChatWith } from '@/components/doctor/open-chat';
 import { Initials } from '@/components/doctor/parts';
+import { PatientTags } from '@/components/doctor/patient-tags';
 import { BloodWorkView } from '@/components/doctor/blood-work';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { HowToUseBox, PrescriptionHeading, PrescriptionSections } from '@/components/prescription-sections';
@@ -44,15 +46,17 @@ import {
   type PlanItem,
   type PatientFile,
   useGetDoctorPatientFileQuery,
+  useGetDoctorPatientTagsQuery,
   useLazyGetDoctorRecordUrlQuery,
   useOpenDoctorChatMutation,
 } from '@/redux/features/doctor';
 
-type Tab = 'visits' | 'records';
+type Tab = 'visits' | 'records' | 'tags';
 
 const TABS: { key: Tab; label: string; icon: typeof Pill }[] = [
   { key: 'visits', label: 'Visits', icon: CalendarDays },
   { key: 'records', label: 'Medical records', icon: FolderHeart },
+  { key: 'tags', label: 'Tags', icon: Tags },
 ];
 
 const openRemarks = (consultationId: string, patientId: string) =>
@@ -646,6 +650,7 @@ export default function DoctorPatientFileScreen() {
   const { patientId = '', from } = useLocalSearchParams<{ patientId: string; from?: string }>();
   const fromChat = from === 'chat';
   const file = useGetDoctorPatientFileQuery(patientId, { skip: !patientId, refetchOnMountOrArgChange: true });
+  const patientTags = useGetDoctorPatientTagsQuery(patientId, { skip: !patientId });
   const [openChat, openState] = useOpenDoctorChatMutation();
   const [tab, setTab] = useState<Tab>('visits');
   const { refreshing, onRefresh } = useRefresh(file.refetch);
@@ -668,6 +673,7 @@ export default function DoctorPatientFileScreen() {
   const counts: Record<Tab, number> = {
     visits: f.prescriptions.length,
     records: f.records.reduce((sum, r) => sum + r.files.length, 0),
+    tags: (patientTags.data ?? []).filter((t) => t.hasPatient).length,
   };
 
   return (
@@ -800,6 +806,11 @@ export default function DoctorPatientFileScreen() {
       <View>
         {tab === 'visits' ? <Visits file={f} /> : null}
         {tab === 'records' ? <Records file={f} /> : null}
+        {tab === 'tags' ? (
+          <View style={styles.records}>
+            <PatientTags patientId={p.id} />
+          </View>
+        ) : null}
       </View>
     </Screen>
   );

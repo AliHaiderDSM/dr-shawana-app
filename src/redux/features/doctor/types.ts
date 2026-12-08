@@ -70,6 +70,7 @@ export interface DoctorPatient {
   unread: number;
   lastMessage: string | null;
   lastMessageAt: string | null;
+  tagColors: string[];
 }
 
 export interface PatientFileAppointment {
@@ -231,6 +232,20 @@ export interface DoctorTag {
   name: string;
   color: string;
   patientCount: number;
+}
+
+export interface DoctorPatientTag {
+  id: string;
+  name: string;
+  color: string;
+  patientCount: number;
+  hasPatient?: boolean;
+}
+
+export interface AddPatientTagInput {
+  tagId?: string;
+  name?: string;
+  color?: string;
 }
 
 export interface TaggedPatient {

@@ -5,10 +5,12 @@ import { LIST } from '../../api/tagTypes';
 import type { ChatPage, ChatMessage, ChatRealtime, PushTokenInput } from '../chat/types';
 import type { MedicineVisit } from '../intake/types';
 import type {
+  AddPatientTagInput,
   AppointmentsWhen,
   DoctorAppointmentsPage,
   DoctorHome,
   DoctorPatient,
+  DoctorPatientTag,
   DoctorProfile,
   DoctorTag,
   DoctorTagDetail,
@@ -143,6 +145,40 @@ export const doctorApi = baseApi.injectEndpoints({
       transformResponse: unwrapData<DoctorTagDetail>,
       providesTags: (_r, _e, tagId) => [{ type: 'DoctorTag', id: tagId }],
     }),
+    getDoctorPatientTags: build.query<DoctorPatientTag[], string>({
+      query: (patientId) => `/doctor/patients/${encodeURIComponent(patientId)}/tags`,
+      transformResponse: unwrapData<DoctorPatientTag[]>,
+      providesTags: (_r, _e, patientId) => [{ type: 'DoctorPatient', id: `tags-${patientId}` }],
+    }),
+    addDoctorPatientTag: build.mutation<unknown, { patientId: string } & AddPatientTagInput>({
+      query: ({ patientId, ...body }) => ({
+        url: `/doctor/patients/${encodeURIComponent(patientId)}/tags`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_r, error, { patientId }) =>
+        error
+          ? []
+          : [
+              { type: 'DoctorPatient', id: `tags-${patientId}` },
+              { type: 'DoctorPatient', id: LIST },
+              { type: 'DoctorTag', id: LIST },
+            ],
+    }),
+    removeDoctorPatientTag: build.mutation<unknown, { patientId: string; tagId: string }>({
+      query: ({ patientId, tagId }) => ({
+        url: `/doctor/patients/${encodeURIComponent(patientId)}/tags/${encodeURIComponent(tagId)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_r, error, { patientId }) =>
+        error
+          ? []
+          : [
+              { type: 'DoctorPatient', id: `tags-${patientId}` },
+              { type: 'DoctorPatient', id: LIST },
+              { type: 'DoctorTag', id: LIST },
+            ],
+    }),
     updateDoctorTreatmentPlan: build.mutation<
       void,
       { planId: string; patientId: string } & TreatmentPlanBody
@@ -218,6 +254,9 @@ export const {
   useGetDoctorPlanOptionsQuery,
   useGetDoctorTagsQuery,
   useGetDoctorTagQuery,
+  useGetDoctorPatientTagsQuery,
+  useAddDoctorPatientTagMutation,
+  useRemoveDoctorPatientTagMutation,
   useGetDoctorProfileQuery,
   useGetDoctorAppointmentsQuery,
   useGetDoctorMonthQuery,

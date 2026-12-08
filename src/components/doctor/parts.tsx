@@ -156,12 +156,14 @@ export function ChatRow({
   lastMessage,
   lastMessageAt,
   unread,
+  tagColors,
   onPress,
 }: {
   name: string;
   lastMessage: string | null;
   lastMessageAt: string | null;
   unread: number;
+  tagColors?: string[];
   onPress: () => void;
 }) {
   return (
@@ -176,11 +178,20 @@ export function ChatRow({
           <AppText weight={unread ? 'bold' : 'semibold'} numberOfLines={1} style={styles.flex}>
             {name}
           </AppText>
-          {lastMessageAt ? (
-            <AppText variant="caption" tone="muted">
-              {formatDateTime(lastMessageAt)}
-            </AppText>
-          ) : null}
+          <View style={styles.chatRight}>
+            {lastMessageAt ? (
+              <AppText variant="caption" tone="muted">
+                {formatDateTime(lastMessageAt)}
+              </AppText>
+            ) : null}
+            {tagColors && tagColors.length ? (
+              <View style={styles.tagDots}>
+                {tagColors.slice(0, 5).map((color, i) => (
+                  <View key={`${color}-${i}`} style={[styles.tagDot, { backgroundColor: color }]} />
+                ))}
+              </View>
+            ) : null}
+          </View>
         </View>
         <AppText variant="caption" tone={unread ? 'default' : 'muted'} numberOfLines={1}>
           {lastMessage ?? 'Start the conversation'}
@@ -230,4 +241,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.xxs,
   },
+  chatRight: { alignItems: 'flex-end', gap: space.xxs },
+  tagDots: { flexDirection: 'row', gap: space.xxs },
+  tagDot: { width: 10, height: 10, borderRadius: radius.pill },
 });
