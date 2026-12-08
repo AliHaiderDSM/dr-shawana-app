@@ -1,31 +1,141 @@
-import { Check, Plus, Tags, X } from 'lucide-react-native';
+import { Check, Pencil, Plus, Tags, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { TagDot } from '@/components/doctor/tag-dot';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
 import { errorMessage } from '@/lib/errors';
-import { TAG_SUGGESTIONS } from '@/lib/tag-suggestions';
 import { colors, fontSize, icon, radius, space, touch } from '@/theme/tokens';
 import {
   useAddDoctorPatientTagMutation,
   useGetDoctorPatientTagsQuery,
   useRemoveDoctorPatientTagMutation,
+  useUpdateDoctorTagMutation,
   type DoctorPatientTag,
 } from '@/redux/features/doctor';
 
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const TAG_COLORS = [
+  '#2563eb',
+  '#16a34a',
+  '#db2777',
+  '#9333ea',
+  '#ea580c',
+  '#0d9488',
+  '#ca8a04',
+  '#dc2626',
+  '#0891b2',
+  '#4f46e5',
+  '#65a30d',
+  '#7c3aed',
+  '#f59e0b',
+  '#ec4899',
+  '#14b8a6',
+  '#64748b',
+];
+
+function EditTagModal({ tag, onClose }: { tag: DoctorPatientTag; onClose: () => void }) {
+  const [update, updating] = useUpdateDoctorTagMutation();
+  const [name, setName] = useState(tag.name);
+  const [color, setColor] = useState(tag.color);
+
+  const save = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    update({ tagId: tag.id, name: trimmed, color })
+      .unwrap()
+      .then(onClose)
+      .catch((error) => Alert.alert('Could not update tag', errorMessage(error)));
+  };
+
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close" onPress={onClose} />
+        <View style={styles.modalCard} accessibilityViewIsModal>
+          <AppText variant="subheading">Edit list</AppText>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="List name"
+            placeholderTextColor={colors.textMuted}
+            maxLength={100}
+            autoFocus
+            style={styles.input}
+          />
+          <View style={styles.swatches}>
+            {TAG_COLORS.map((c) => {
+              const on = c.toLowerCase() === color.toLowerCase();
+              return (
+                <Pressable
+                  key={c}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Colour ${c}`}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setColor(c)}
+                  style={[styles.swatch, { backgroundColor: c }, on && styles.swatchOn]}
+                >
+                  {on ? <Check size={16} color={colors.textInverse} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.modalActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+              disabled={updating.isLoading}
+              onPress={onClose}
+              style={({ pressed }) => [styles.modalBtn, styles.cancel, pressed && styles.pressed]}
+            >
+              <AppText weight="semibold" tone="primary">
+                Cancel
+              </AppText>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Save"
+              disabled={!name.trim() || updating.isLoading}
+              onPress={save}
+              style={({ pressed }) => [
+                styles.modalBtn,
+                styles.save,
+                (!name.trim() || updating.isLoading) && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+            >
+              {updating.isLoading ? (
+                <ActivityIndicator color={colors.textInverse} />
+              ) : (
+                <AppText weight="semibold" style={styles.saveText}>
+                  Save
+                </AppText>
+              )}
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
 
 export function PatientTags({ patientId }: { patientId: string }) {
   const tags = useGetDoctorPatientTagsQuery(patientId);
   const [add, adding] = useAddDoctorPatientTagMutation();
   const [remove, removing] = useRemoveDoctorPatientTagMutation();
   const [name, setName] = useState('');
+  const [editing, setEditing] = useState<DoctorPatientTag | null>(null);
   const busy = adding.isLoading || removing.isLoading;
 
   const list = tags.data ?? [];
   const mine = list.filter((t) => t.hasPatient);
-  const suggestions = TAG_SUGGESTIONS.filter((s) => !list.some((t) => sameName(t.name, s.name)));
 
   const fail = (error: unknown) => Alert.alert('Could not update tags', errorMessage(error));
 
@@ -36,10 +146,10 @@ export function PatientTags({ patientId }: { patientId: string }) {
     run.catch(fail);
   };
 
-  const addByName = (value: string, color?: string) => {
+  const addByName = (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
-    add({ patientId, name: trimmed, ...(color ? { color } : {}) })
+    add({ patientId, name: trimmed })
       .unwrap()
       .then(() => setName(''))
       .catch(fail);
@@ -128,40 +238,28 @@ export function PatientTags({ patientId }: { patientId: string }) {
               <AppText variant="caption" tone="muted">
                 {tag.patientCount}
               </AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${tag.name}`}
+                hitSlop={8}
+                disabled={busy}
+                onPress={() => setEditing(tag)}
+                style={styles.editBtn}
+              >
+                <Pencil size={16} color={colors.textMuted} />
+              </Pressable>
               <View style={[styles.check, tag.hasPatient && styles.checkOn]}>
                 {tag.hasPatient ? <Check size={14} color={colors.textInverse} /> : null}
               </View>
             </Pressable>
           ))}
         </View>
-      ) : null}
-
-      {suggestions.length ? (
-        <View style={styles.section}>
-          <AppText variant="caption" tone="muted" style={styles.heading}>
-            SUGGESTIONS
-          </AppText>
-          {suggestions.map((s) => (
-            <Pressable
-              key={s.name}
-              accessibilityRole="button"
-              accessibilityLabel={`Add to ${s.name}`}
-              disabled={busy}
-              onPress={() => addByName(s.name, s.color)}
-              style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-            >
-              <TagDot color={s.color} size={14} />
-              <AppText style={styles.flex} numberOfLines={1}>
-                {s.name}
-              </AppText>
-              <Plus size={icon.sm} color={colors.textMuted} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-
-      {!list.length && !suggestions.length ? (
+      ) : (
         <EmptyState icon={Tags} title="No lists" message="Create a new list to group this patient." />
+      )}
+
+      {editing ? (
+        <EditTagModal key={editing.id} tag={editing} onClose={() => setEditing(null)} />
       ) : null}
     </View>
   );
@@ -218,6 +316,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   rowPressed: { backgroundColor: colors.surfaceMuted },
+  editBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceMuted,
+  },
   check: {
     width: 22,
     height: 22,
@@ -228,4 +334,39 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  backdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: space.xxl,
+    backgroundColor: colors.overlay,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 400,
+    gap: space.md,
+    padding: space.xl,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  swatch: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchOn: { borderWidth: 2, borderColor: colors.text },
+  modalActions: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
+  modalBtn: {
+    flex: 1,
+    minHeight: touch.minHeight,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancel: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  save: { backgroundColor: colors.primary },
+  saveText: { color: colors.textInverse },
 });

@@ -145,6 +145,15 @@ export const doctorApi = baseApi.injectEndpoints({
       transformResponse: unwrapData<DoctorTagDetail>,
       providesTags: (_r, _e, tagId) => [{ type: 'DoctorTag', id: tagId }],
     }),
+    updateDoctorTag: build.mutation<unknown, { tagId: string; name?: string; color?: string }>({
+      query: ({ tagId, ...body }) => ({
+        url: `/doctor/appointment-tags/${encodeURIComponent(tagId)}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: (_r, error) =>
+        error ? [] : [{ type: 'DoctorTag' }, { type: 'DoctorPatient' }],
+    }),
     getDoctorPatientTags: build.query<DoctorPatientTag[], string>({
       query: (patientId) => `/doctor/patients/${encodeURIComponent(patientId)}/tags`,
       transformResponse: unwrapData<DoctorPatientTag[]>,
@@ -254,6 +263,7 @@ export const {
   useGetDoctorPlanOptionsQuery,
   useGetDoctorTagsQuery,
   useGetDoctorTagQuery,
+  useUpdateDoctorTagMutation,
   useGetDoctorPatientTagsQuery,
   useAddDoctorPatientTagMutation,
   useRemoveDoctorPatientTagMutation,
