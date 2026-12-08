@@ -35,7 +35,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { useRefresh } from '@/hooks/use-refresh';
 import { errorMessage } from '@/lib/errors';
 import { appointmentNumber, formatDate, formatDay, initials } from '@/lib/format';
-import { groupRecords } from '@/lib/record-groups';
+import { groupRecords, type RecordUploader } from '@/lib/record-groups';
 import { htmlToMarkup } from '@/lib/rich-text';
 import { colors, icon, radius, shadow, space, touch } from '@/theme/tokens';
 import {
@@ -493,6 +493,14 @@ function Remarks({ file }: { file: PatientFile }) {
   );
 }
 
+function uploaderLabel(r: { uploadedByPatient: boolean; uploadedBy: RecordUploader }) {
+  const u = r.uploadedBy;
+  if (u?.by === 'patient' || (!u && r.uploadedByPatient)) return 'By the patient';
+  if (u?.by === 'doctor') return u.name ? `By Dr. ${u.name}` : 'By the doctor';
+  if (u?.name) return `By ${u.name}`;
+  return 'By the clinic';
+}
+
 function RecordFiles({ file }: { file: PatientFile }) {
   const [getUrl] = useLazyGetDoctorRecordUrlQuery();
   const [opening, setOpening] = useState<string | null>(null);
@@ -531,8 +539,7 @@ function RecordFiles({ file }: { file: PatientFile }) {
               tone={r.type === 'imaging' ? 'info' : 'primary'}
             />
             <AppText variant="caption" tone="muted">
-              {r.files.length} file{r.files.length === 1 ? '' : 's'} ·{' '}
-              {r.uploadedByPatient ? 'From the app' : 'By the clinic'}
+              {r.files.length} file{r.files.length === 1 ? '' : 's'} · {uploaderLabel(r)}
             </AppText>
           </View>
           {r.branch ? (

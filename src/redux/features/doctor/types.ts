@@ -162,6 +162,7 @@ export interface PatientFileRecord {
   date: string;
   note: string | null;
   uploadedByPatient: boolean;
+  uploadedBy?: { by: 'patient' | 'doctor' | 'clinic'; name: string | null } | null;
   branch?: string | null;
   createdAt?: string | null;
   files: { id: string; name: string; contentType: string }[];

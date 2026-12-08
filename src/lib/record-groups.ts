@@ -1,9 +1,12 @@
+export type RecordUploader = { by: 'patient' | 'doctor' | 'clinic'; name: string | null } | null;
+
 export interface GroupableRecord {
   id: string;
   type: string;
   date: string;
   note: string | null;
   uploadedByPatient: boolean;
+  uploadedBy?: RecordUploader;
   branch?: string | null;
   createdAt?: string | null;
   files: { id: string }[];
@@ -15,6 +18,7 @@ export interface RecordGroup<T extends GroupableRecord> {
   type: T['type'];
   branch: string | null;
   uploadedByPatient: boolean;
+  uploadedBy: RecordUploader;
   notes: string[];
   files: T['files'][number][];
 }
@@ -40,6 +44,8 @@ export function groupRecords<T extends GroupableRecord>(records: T[]): RecordGro
       prev.type === r.type &&
       prev.branch === (r.branch ?? null) &&
       prev.uploadedByPatient === r.uploadedByPatient &&
+      prev.uploadedBy?.by === r.uploadedBy?.by &&
+      prev.uploadedBy?.name === r.uploadedBy?.name &&
       at !== null &&
       prev.last !== null &&
       Math.abs(prev.last - at) <= SAME_UPLOAD_MS;
@@ -55,6 +61,7 @@ export function groupRecords<T extends GroupableRecord>(records: T[]): RecordGro
       type: r.type,
       branch: r.branch ?? null,
       uploadedByPatient: r.uploadedByPatient,
+      uploadedBy: r.uploadedBy ?? null,
       notes: r.note ? [r.note] : [],
       files: [...r.files],
       last: at,

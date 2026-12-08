@@ -5,4 +5,5 @@ export interface Announcement {
   imageUrl: string | null;
   ctaLabel: string | null;
   ctaUrl: string | null;
+  updatedAt: string;
 }

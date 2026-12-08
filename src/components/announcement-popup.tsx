@@ -7,9 +7,12 @@ import { isAnnouncementSeen, markAnnouncementSeen } from '@/lib/announcements-se
 import type { Announcement } from '@/redux/features/announcements';
 import { colors, icon, radius, space, touch } from '@/theme/tokens';
 
+const seenKey = (a: Announcement) => `${a.id}_${(a.updatedAt ?? '').replace(/\D/g, '')}`;
+
 export function AnnouncementPopup({ announcements }: { announcements: Announcement[] | undefined }) {
   const [ready, setReady] = useState(false);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [aspect, setAspect] = useState<{ url: string; ratio: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -19,7 +22,7 @@ export function AnnouncementPopup({ announcements }: { announcements: Announceme
         return;
       }
       const seen = new Set<string>();
-      for (const a of announcements) if (await isAnnouncementSeen(a.id)) seen.add(a.id);
+      for (const a of announcements) if (await isAnnouncementSeen(seenKey(a))) seen.add(a.id);
       if (active) {
         setHidden(seen);
         setReady(true);
@@ -32,8 +35,26 @@ export function AnnouncementPopup({ announcements }: { announcements: Announceme
 
   const current = ready ? (announcements?.find((a) => !hidden.has(a.id)) ?? null) : null;
 
+  useEffect(() => {
+    const url = current?.imageUrl;
+    if (!url) return;
+    let active = true;
+    Image.getSize(
+      url,
+      (width, height) => {
+        if (active && width > 0 && height > 0) setAspect({ url, ratio: width / height });
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [current?.imageUrl]);
+
+  const aspectRatio = aspect && aspect.url === current?.imageUrl ? aspect.ratio : null;
+
   const dismiss = (a: Announcement) => {
-    void markAnnouncementSeen(a.id);
+    void markAnnouncementSeen(seenKey(a));
     setHidden((prev) => new Set(prev).add(a.id));
   };
 
@@ -45,9 +66,8 @@ export function AnnouncementPopup({ announcements }: { announcements: Announceme
   if (!current) return null;
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => dismiss(current)}>
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={() => undefined}>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close" onPress={() => dismiss(current)} />
         <View style={styles.card} accessibilityViewIsModal>
           <Pressable
             accessibilityRole="button"
@@ -58,14 +78,18 @@ export function AnnouncementPopup({ announcements }: { announcements: Announceme
           >
             <X size={icon.md} color={colors.textMuted} />
           </Pressable>
-          {current.imageUrl ? (
-            <Image source={{ uri: current.imageUrl }} style={styles.image} resizeMode="cover" />
-          ) : null}
           <ScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
             bounces={false}
           >
+            {current.imageUrl ? (
+              <Image
+                source={{ uri: current.imageUrl }}
+                style={[styles.image, { aspectRatio: aspectRatio ?? 16 / 9 }]}
+                resizeMode="cover"
+              />
+            ) : null}
             <AppText variant="subheading" center>
               {current.title}
             </AppText>
@@ -73,7 +97,7 @@ export function AnnouncementPopup({ announcements }: { announcements: Announceme
               {current.body}
             </AppText>
           </ScrollView>
-          {current.ctaLabel && current.ctaUrl ? (
+          {current.ctaLabel ? (
             <Button label={current.ctaLabel} onPress={() => openCta(current)} />
           ) : (
             <Button label="Got it" variant="secondary" onPress={() => dismiss(current)} />
@@ -95,7 +119,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 400,
-    maxHeight: '82%',
+    maxHeight: '88%',
     gap: space.md,
     padding: space.lg,
     borderRadius: radius.lg,
@@ -113,7 +137,6 @@ const styles = StyleSheet.create({
   },
   image: {
     width: '100%',
-    height: 170,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceMuted,
   },
