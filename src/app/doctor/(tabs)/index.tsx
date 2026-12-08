@@ -125,7 +125,7 @@ export default function DoctorHomeScreen() {
         />
         <Action
           label="Tags"
-          hint="Appointments grouped by tag"
+          hint="Patients grouped by tag"
           icon={Tags}
           onPress={() => router.push('/doctor/tags')}
         />

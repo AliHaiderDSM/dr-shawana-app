@@ -230,29 +230,26 @@ export interface DoctorTag {
   id: string;
   name: string;
   color: string;
-  appointmentCount: number;
+  patientCount: number;
 }
 
-export interface TaggedAppointment {
+export interface TaggedPatient {
   id: string;
-  appointmentNo: number;
-  repeatNo: number | null;
-  date: string;
-  status: string;
-  visitType: string;
-  mode: string;
-  patientId: string;
-  patientName: string;
   patientNo: number | null;
-  doctorName: string | null;
+  name: string;
+  phone: string;
+  city: string;
+  age: number | null;
+  visits: number;
+  lastVisit: string | null;
 }
 
 export interface DoctorTagDetail {
   id: string;
   name: string;
   color: string;
-  appointmentCount: number;
-  appointments: TaggedAppointment[];
+  patientCount: number;
+  patients: TaggedPatient[];
 }
 
 export interface SendDoctorMessageInput {

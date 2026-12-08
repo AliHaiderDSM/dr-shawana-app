@@ -13,7 +13,7 @@ function TagRow({ tag, onPress }: { tag: DoctorTag; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${tag.name}, ${tag.appointmentCount} appointment${tag.appointmentCount === 1 ? '' : 's'}`}
+      accessibilityLabel={`${tag.name}, ${tag.patientCount} patient${tag.patientCount === 1 ? '' : 's'}`}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
@@ -25,7 +25,7 @@ function TagRow({ tag, onPress }: { tag: DoctorTag; onPress: () => void }) {
           {tag.name}
         </AppText>
         <AppText variant="caption" tone="muted">
-          {tag.appointmentCount} appointment{tag.appointmentCount === 1 ? '' : 's'}
+          {tag.patientCount} patient{tag.patientCount === 1 ? '' : 's'}
         </AppText>
       </View>
       <ChevronRight size={icon.md} color={colors.textMuted} />
@@ -60,7 +60,7 @@ export default function DoctorTagsScreen() {
         <EmptyState
           icon={Tags}
           title="No tags yet"
-          message="Tags are created on the dashboard. Appointments grouped under a tag will show here."
+          message="Tags are created on the dashboard. Patients grouped under a tag will show here."
         />
       )}
     </Screen>

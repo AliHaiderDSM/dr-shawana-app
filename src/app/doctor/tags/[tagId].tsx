@@ -1,41 +1,41 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { CalendarCheck } from 'lucide-react-native';
+import { ChevronRight, Users } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { STATUS_TONE } from '@/components/doctor/parts';
 import { TagDot } from '@/components/doctor/tag-dot';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
 import { Screen } from '@/components/ui/screen';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { useRefresh } from '@/hooks/use-refresh';
-import { appointmentNumber, formatDate } from '@/lib/format';
-import { colors, radius, space } from '@/theme/tokens';
-import { useGetDoctorTagQuery, type TaggedAppointment } from '@/redux/features/doctor';
+import { formatDate } from '@/lib/format';
+import { colors, icon, radius, space } from '@/theme/tokens';
+import { useGetDoctorTagQuery, type TaggedPatient } from '@/redux/features/doctor';
 
-const VISIT_LABEL: Record<string, string> = { new: 'New visit', followup: 'Follow up' };
-const MODE_LABEL: Record<string, string> = { physical: 'In clinic', online: 'Online' };
-
-function AppointmentRow({ item }: { item: TaggedAppointment }) {
-  const status = STATUS_TONE[item.status];
+function PatientRow({ item }: { item: TaggedPatient }) {
+  const meta = [
+    item.city,
+    `${item.visits} visit${item.visits === 1 ? '' : 's'}`,
+    item.lastVisit ? `Last ${formatDate(item.lastVisit)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.patientName}, appointment ${appointmentNumber(item)}`}
+      accessibilityLabel={`${item.name}, ${item.visits} visit${item.visits === 1 ? '' : 's'}`}
       onPress={() =>
-        router.push({ pathname: '/doctor/patient/[patientId]', params: { patientId: item.patientId } })
+        router.push({ pathname: '/doctor/patient/[patientId]', params: { patientId: item.id } })
       }
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <View style={styles.flex}>
         <AppText weight="semibold" numberOfLines={1}>
-          {item.patientName}
+          {item.name}
         </AppText>
         <AppText variant="caption" tone="muted" numberOfLines={1}>
-          #{appointmentNumber(item)} · {formatDate(item.date)} ·{' '}
-          {VISIT_LABEL[item.visitType] ?? item.visitType} · {MODE_LABEL[item.mode] ?? item.mode}
+          {meta}
         </AppText>
       </View>
-      {status ? <StatusBadge label={status.label} tone={status.tone} /> : null}
+      <ChevronRight size={icon.md} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -45,7 +45,7 @@ export default function DoctorTagScreen() {
   const tag = useGetDoctorTagQuery(tagId);
   const { refreshing, onRefresh } = useRefresh(tag.refetch);
   const title = tag.data?.name ?? name ?? 'Tag';
-  const list = tag.data?.appointments ?? [];
+  const list = tag.data?.patients ?? [];
 
   return (
     <Screen edges={['left', 'right']} refreshing={refreshing} onRefresh={onRefresh}>
@@ -59,7 +59,7 @@ export default function DoctorTagScreen() {
         </View>
         {tag.data ? (
           <AppText variant="caption" tone="muted">
-            {tag.data.appointmentCount} appointment{tag.data.appointmentCount === 1 ? '' : 's'}
+            {tag.data.patientCount} patient{tag.data.patientCount === 1 ? '' : 's'}
           </AppText>
         ) : null}
       </View>
@@ -71,14 +71,14 @@ export default function DoctorTagScreen() {
       ) : list.length ? (
         <View style={styles.list}>
           {list.map((item) => (
-            <AppointmentRow key={item.id} item={item} />
+            <PatientRow key={item.id} item={item} />
           ))}
         </View>
       ) : (
         <EmptyState
-          icon={CalendarCheck}
-          title="No appointments in this tag"
-          message="Appointments are added to a tag from the dashboard consultation page."
+          icon={Users}
+          title="No patients in this tag"
+          message="Patients are added to a tag from the dashboard consultation page."
         />
       )}
     </Screen>
