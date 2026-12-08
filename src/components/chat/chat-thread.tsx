@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { canPreview, useDocumentViewer } from '@/components/document-viewer';
 import { SwipeToReply } from '@/components/chat/swipe-to-reply';
 import { VoiceNote } from '@/components/chat/voice-note';
 import { ErrorState, SkeletonBlock } from '@/components/feedback/states';
@@ -248,6 +249,7 @@ export function ChatThread({
   emptyText,
   onOpenPlan,
 }: ChatThreadProps) {
+  const { view } = useDocumentViewer();
   const [older, setOlder] = useState<ChatMessage[]>([]);
   const [moreOlder, setMoreOlder] = useState<boolean | null>(null);
   const [text, setText] = useState('');
@@ -339,11 +341,15 @@ export function ChatThread({
     setOpeningId(message.id);
     try {
       const url = await fileUrl(message.id);
-      await WebBrowser.openBrowserAsync(url, {
-        toolbarColor: colors.surface,
-        controlsColor: colors.primary,
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
-      });
+      if (message.file && canPreview(message.file.type)) {
+        view({ url, name: message.file.name, contentType: message.file.type });
+      } else {
+        await WebBrowser.openBrowserAsync(url, {
+          toolbarColor: colors.surface,
+          controlsColor: colors.primary,
+          presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+        });
+      }
     } catch (error) {
       Alert.alert('Could not open the file', errorMessage(error));
     } finally {

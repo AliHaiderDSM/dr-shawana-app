@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
-import { isAnnouncementSeen, markAnnouncementSeen } from '@/lib/announcements-seen';
+import { addAnnouncementView, getAnnouncementViews } from '@/lib/announcements-seen';
 import type { Announcement } from '@/redux/features/announcements';
 import { colors, icon, radius, space, touch } from '@/theme/tokens';
 
@@ -22,7 +22,10 @@ export function AnnouncementPopup({ announcements }: { announcements: Announceme
         return;
       }
       const seen = new Set<string>();
-      for (const a of announcements) if (await isAnnouncementSeen(seenKey(a))) seen.add(a.id);
+      for (const a of announcements) {
+        const views = await getAnnouncementViews(seenKey(a));
+        if (views >= Math.max(1, a.showCount)) seen.add(a.id);
+      }
       if (active) {
         setHidden(seen);
         setReady(true);
@@ -54,7 +57,7 @@ export function AnnouncementPopup({ announcements }: { announcements: Announceme
   const aspectRatio = aspect && aspect.url === current?.imageUrl ? aspect.ratio : null;
 
   const dismiss = (a: Announcement) => {
-    void markAnnouncementSeen(seenKey(a));
+    void addAnnouncementView(seenKey(a));
     setHidden((prev) => new Set(prev).add(a.id));
   };
 

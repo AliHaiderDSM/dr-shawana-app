@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { ExternalLink, FileImage, FileText, FolderOpen } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { canPreview, useDocumentViewer } from '@/components/document-viewer';
 import { EmptyState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
 import { Avatar } from '@/components/ui/bits';
@@ -23,6 +24,7 @@ export default function DoctorInfoScreen() {
   const files = useGetChatFilesQuery(doctorId, { skip: !doctorId, refetchOnMountOrArgChange: true });
   const { refreshing, onRefresh } = useRefresh(files.refetch);
   const [getUrl] = useLazyGetChatFileUrlQuery();
+  const { view } = useDocumentViewer();
   const [openingId, setOpeningId] = useState<string | null>(null);
   const doctor = useGetChatDoctorsQuery(undefined, {
     selectFromResult: ({ data }) => ({ data: data?.find((d) => d.doctorId === doctorId) }),
@@ -34,11 +36,15 @@ export default function DoctorInfoScreen() {
     setOpeningId(message.id);
     try {
       const { url } = await getUrl({ doctorId, messageId: message.id }).unwrap();
-      await WebBrowser.openBrowserAsync(url, {
-        toolbarColor: colors.surface,
-        controlsColor: colors.primary,
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
-      });
+      if (message.file && canPreview(message.file.type)) {
+        view({ url, name: message.file.name, contentType: message.file.type });
+      } else {
+        await WebBrowser.openBrowserAsync(url, {
+          toolbarColor: colors.surface,
+          controlsColor: colors.primary,
+          presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+        });
+      }
     } catch (error) {
       Alert.alert('Could not open the file', errorMessage(error));
     } finally {

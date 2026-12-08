@@ -35,6 +35,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { useRefresh } from '@/hooks/use-refresh';
 import { errorMessage } from '@/lib/errors';
 import { appointmentNumber, formatDate, formatDay, initials } from '@/lib/format';
+import { canPreview, useDocumentViewer } from '@/components/document-viewer';
 import { groupRecords, type RecordUploader } from '@/lib/record-groups';
 import { htmlToMarkup } from '@/lib/rich-text';
 import { colors, icon, radius, shadow, space, touch } from '@/theme/tokens';
@@ -503,17 +504,22 @@ function uploaderLabel(r: { uploadedByPatient: boolean; uploadedBy: RecordUpload
 
 function RecordFiles({ file }: { file: PatientFile }) {
   const [getUrl] = useLazyGetDoctorRecordUrlQuery();
+  const { view } = useDocumentViewer();
   const [opening, setOpening] = useState<string | null>(null);
-  const open = async (fileId: string) => {
+  const open = async (f: { id: string; name: string; contentType: string }) => {
     if (opening) return;
-    setOpening(fileId);
+    setOpening(f.id);
     try {
-      const { url } = await getUrl({ patientId: file.patient.id, fileId }).unwrap();
-      await WebBrowser.openBrowserAsync(url, {
-        toolbarColor: colors.surface,
-        controlsColor: colors.primary,
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
-      });
+      const { url } = await getUrl({ patientId: file.patient.id, fileId: f.id }).unwrap();
+      if (canPreview(f.contentType)) {
+        view({ url, name: f.name, contentType: f.contentType });
+      } else {
+        await WebBrowser.openBrowserAsync(url, {
+          toolbarColor: colors.surface,
+          controlsColor: colors.primary,
+          presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
+        });
+      }
     } catch (error) {
       Alert.alert('Could not open the file', errorMessage(error));
     } finally {
@@ -562,7 +568,7 @@ function RecordFiles({ file }: { file: PatientFile }) {
                 key={f.id}
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${f.name}`}
-                onPress={() => void open(f.id)}
+                onPress={() => void open(f)}
                 style={({ pressed }) => [styles.file, pressed && styles.filePressed]}
               >
                 {opening === f.id ? (
@@ -676,7 +682,7 @@ export default function DoctorPatientFileScreen() {
                 </AppText>
                 {p.patientNo ? (
                   <AppText variant="caption" style={styles.headerId}>
-                    #{p.patientNo}
+                    patient-id# {p.patientNo}
                   </AppText>
                 ) : null}
               </View>
@@ -694,7 +700,7 @@ export default function DoctorPatientFileScreen() {
               </AppText>
               <AppText variant="caption" style={styles.heroMuted}>
                 {[
-                  p.patientNo ? `#${p.patientNo}` : null,
+                  p.patientNo ? `patient-id# ${p.patientNo}` : null,
                   p.phone,
                   p.age !== null ? `${p.age} years` : null,
                   p.city,

@@ -8,6 +8,7 @@ import { store } from '@/redux/store';
 import { colors } from '@/theme/tokens';
 import { restoreSession } from '@/redux/features/auth';
 import { AppPopupGate } from '@/components/app-popup-gate';
+import { DocumentViewerProvider } from '@/components/document-viewer';
 
 function Navigator() {
   const dispatch = useAppDispatch();
@@ -39,8 +40,10 @@ export default function RootLayout() {
     <Provider store={store}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        <Navigator />
-        <AppPopupGate />
+        <DocumentViewerProvider>
+          <Navigator />
+          <AppPopupGate />
+        </DocumentViewerProvider>
       </SafeAreaProvider>
     </Provider>
   );

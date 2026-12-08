@@ -2,17 +2,20 @@ import * as SecureStore from 'expo-secure-store';
 
 const PREFIX = 'ann-seen-';
 
-export async function isAnnouncementSeen(id: string): Promise<boolean> {
+export async function getAnnouncementViews(key: string): Promise<number> {
   try {
-    return (await SecureStore.getItemAsync(`${PREFIX}${id}`)) === '1';
+    const value = await SecureStore.getItemAsync(`${PREFIX}${key}`);
+    const n = value ? Number.parseInt(value, 10) : 0;
+    return Number.isFinite(n) && n > 0 ? n : 0;
   } catch {
-    return false;
+    return 0;
   }
 }
 
-export async function markAnnouncementSeen(id: string): Promise<void> {
+export async function addAnnouncementView(key: string): Promise<void> {
   try {
-    await SecureStore.setItemAsync(`${PREFIX}${id}`, '1');
+    const current = await getAnnouncementViews(key);
+    await SecureStore.setItemAsync(`${PREFIX}${key}`, String(current + 1));
   } catch {
     return;
   }
