@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Pill,
   Stethoscope,
+  Tags,
 } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ChatRow, ScheduleRow, scheduleDetail } from '@/components/doctor/parts';
@@ -121,6 +122,12 @@ export default function DoctorHomeScreen() {
           hint="Month calendar of every appointment"
           icon={CalendarDays}
           onPress={() => router.push('/doctor/appointments')}
+        />
+        <Action
+          label="Tags"
+          hint="Appointments grouped by tag"
+          icon={Tags}
+          onPress={() => router.push('/doctor/tags')}
         />
         {/* <Action
           label="Medicines"

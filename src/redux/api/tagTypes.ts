@@ -16,6 +16,7 @@ export const TAG_TYPES = [
   'Medicines',
   'TreatmentPlan',
   'Announcement',
+  'DoctorTag',
 ] as const;
 
 export type TagType = (typeof TAG_TYPES)[number];

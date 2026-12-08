@@ -10,6 +10,8 @@ import type {
   DoctorHome,
   DoctorPatient,
   DoctorProfile,
+  DoctorTag,
+  DoctorTagDetail,
   PatientFile,
   PlanOptions,
   SendDoctorMessageInput,
@@ -131,6 +133,16 @@ export const doctorApi = baseApi.injectEndpoints({
       transformResponse: unwrapData<PlanOptions>,
       keepUnusedDataFor: 600,
     }),
+    getDoctorTags: build.query<DoctorTag[], void>({
+      query: () => '/doctor/appointment-tags',
+      transformResponse: unwrapData<DoctorTag[]>,
+      providesTags: [{ type: 'DoctorTag', id: LIST }],
+    }),
+    getDoctorTag: build.query<DoctorTagDetail, string>({
+      query: (tagId) => `/doctor/appointment-tags/${encodeURIComponent(tagId)}`,
+      transformResponse: unwrapData<DoctorTagDetail>,
+      providesTags: (_r, _e, tagId) => [{ type: 'DoctorTag', id: tagId }],
+    }),
     updateDoctorTreatmentPlan: build.mutation<
       void,
       { planId: string; patientId: string } & TreatmentPlanBody
@@ -204,6 +216,8 @@ export const {
   useAddDoctorTreatmentPlanMutation,
   useUpdateDoctorTreatmentPlanMutation,
   useGetDoctorPlanOptionsQuery,
+  useGetDoctorTagsQuery,
+  useGetDoctorTagQuery,
   useGetDoctorProfileQuery,
   useGetDoctorAppointmentsQuery,
   useGetDoctorMonthQuery,

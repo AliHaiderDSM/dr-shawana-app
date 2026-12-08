@@ -226,6 +226,33 @@ export interface UpdateDoctorProfileInput {
   lastName: string;
 }
 
+export interface DoctorTag {
+  id: string;
+  name: string;
+  appointmentCount: number;
+}
+
+export interface TaggedAppointment {
+  id: string;
+  appointmentNo: number;
+  repeatNo: number | null;
+  date: string;
+  status: string;
+  visitType: string;
+  mode: string;
+  patientId: string;
+  patientName: string;
+  patientNo: number | null;
+  doctorName: string | null;
+}
+
+export interface DoctorTagDetail {
+  id: string;
+  name: string;
+  appointmentCount: number;
+  appointments: TaggedAppointment[];
+}
+
 export interface SendDoctorMessageInput {
   conversationId: string;
   body: string;
