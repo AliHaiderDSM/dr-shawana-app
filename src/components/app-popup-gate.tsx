@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as ExpoInAppUpdates from 'expo-in-app-updates';
 import { Download } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Modal, Platform, StyleSheet, View } from 'react-native';
@@ -24,8 +25,9 @@ export function AppPopupGate() {
   const role = useAppSelector((s) => s.auth.role);
   const signedIn = status === 'signedIn';
 
-  const { data: version, refetch, isLoading } = useGetAppVersionQuery();
+  const { data: version, refetch } = useGetAppVersionQuery();
   const [later, setLater] = useState(false);
+  const [storeHasUpdate, setStoreHasUpdate] = useState(false);
 
   const patient = useGetPatientAnnouncementsQuery(undefined, {
     skip: !signedIn || role !== 'patient',
@@ -35,29 +37,37 @@ export function AppPopupGate() {
   });
 
   useEffect(() => {
+    let active = true;
+    const run = async () => {
+      if (__DEV__ || Platform.OS === 'web') return;
+      try {
+        const info = await ExpoInAppUpdates.checkForUpdate();
+        if (active) setStoreHasUpdate(info.updateAvailable);
+      } catch {
+        if (active) setStoreHasUpdate(false);
+      }
+    };
+    void run();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         setLater(false);
         void refetch();
+        void run();
       }
     });
-    return () => sub.remove();
+    return () => {
+      active = false;
+      sub.remove();
+    };
   }, [refetch]);
 
-  if (isLoading) return null;
+  const belowMinimum =
+    version != null && compareVersions(CURRENT, version.minSupportedVersion) < 0;
+  const mode: UpdateMode | null = belowMinimum ? 'force' : storeHasUpdate ? 'soft' : null;
 
-  const mode: UpdateMode | null =
-    version == null
-      ? null
-      : compareVersions(CURRENT, version.minSupportedVersion) < 0
-        ? 'force'
-        : compareVersions(CURRENT, version.latestVersion) < 0
-          ? 'soft'
-          : null;
-
-  if (mode && version) {
+  if (mode) {
     if (mode === 'soft' && later) return null;
-    return <UpdateModal data={version} mode={mode} onLater={() => setLater(true)} />;
+    return <UpdateModal data={version ?? null} mode={mode} onLater={() => setLater(true)} />;
   }
 
   const announcements = role === 'doctor' ? doctor.data : patient.data;
@@ -69,18 +79,20 @@ function UpdateModal({
   mode,
   onLater,
 }: {
-  data: AppVersionPolicy;
+  data: AppVersionPolicy | null;
   mode: UpdateMode;
   onLater: () => void;
 }) {
-  const storeUrl = Platform.OS === 'ios' ? (data.iosUrl ?? data.androidUrl) : data.androidUrl;
-  const openStore = () => {
-    if (storeUrl) void Linking.openURL(storeUrl).catch(() => undefined);
+  const storeUrl = Platform.OS === 'ios' ? (data?.iosUrl ?? data?.androidUrl) : data?.androidUrl;
+  const openStore = async () => {
+    const started = await ExpoInAppUpdates.startUpdate(mode === 'force').catch(() => false);
+    if (!started && storeUrl) void Linking.openURL(storeUrl).catch(() => undefined);
+    if (mode === 'soft') onLater();
   };
 
   const title = mode === 'force' ? 'Update required' : 'Update available';
   const body =
-    data.message ??
+    data?.message ??
     (mode === 'force'
       ? 'A new version of the app is available. Please update to keep using it.'
       : 'A new version with improvements is available.');
@@ -111,7 +123,7 @@ function UpdateModal({
               </View>
             ) : null}
             <View style={styles.flex}>
-              <Button label="Update" onPress={openStore} />
+              <Button label="Update" onPress={() => void openStore()} />
             </View>
           </View>
         </View>
