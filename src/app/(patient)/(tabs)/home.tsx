@@ -27,8 +27,6 @@ import { firstName, greeting, initials } from '@/lib/format';
 import { colors, icon, radius, space, touch } from '@/theme/tokens';
 import { useGetChatUnreadQuery } from '@/redux/features/chat';
 import { useGetOverviewQuery } from '@/redux/features/patient';
-import { useGetPatientAnnouncementsQuery } from '@/redux/features/announcements';
-import { AnnouncementPopup } from '@/components/announcement-popup';
 
 const QUICK: { label: string; icon: LucideIcon; href: Href }[] = [
   { label: 'Medical history form', icon: ClipboardList, href: '/medical-history' },
@@ -81,7 +79,6 @@ export default function HomeScreen() {
   const { refreshing, onRefresh } = useRefresh(overview.refetch);
   const o = overview.data;
   const isNew = o ? o.counts.appointments === 0 && o.counts.prescriptions === 0 : false;
-  const announcements = useGetPatientAnnouncementsQuery().data;
 
   return (
     <Screen edges={['top', 'left', 'right']} refreshing={refreshing} onRefresh={onRefresh}>
@@ -232,7 +229,6 @@ export default function HomeScreen() {
           </Card>
         </>
       )}
-      <AnnouncementPopup announcements={announcements} />
     </Screen>
   );
 }

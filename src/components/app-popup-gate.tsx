@@ -2,17 +2,37 @@ import Constants from 'expo-constants';
 import { Download } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Modal, Platform, StyleSheet, View } from 'react-native';
+import { AnnouncementPopup } from '@/components/announcement-popup';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { compareVersions } from '@/lib/version';
+import type { AppVersionPolicy } from '@/redux/features/app-version';
 import { useGetAppVersionQuery } from '@/redux/features/app-version';
+import {
+  useGetDoctorAnnouncementsQuery,
+  useGetPatientAnnouncementsQuery,
+} from '@/redux/features/announcements';
+import { useAppSelector } from '@/redux/hooks';
 import { colors, icon, radius, space } from '@/theme/tokens';
 
 const CURRENT = Constants.expoConfig?.version ?? '0.0.0';
 
-export function AppUpdateGate() {
-  const { data, refetch } = useGetAppVersionQuery();
+type UpdateMode = 'force' | 'soft';
+
+export function AppPopupGate() {
+  const status = useAppSelector((s) => s.auth.status);
+  const role = useAppSelector((s) => s.auth.role);
+  const signedIn = status === 'signedIn';
+
+  const { data: version, refetch, isLoading } = useGetAppVersionQuery();
   const [later, setLater] = useState(false);
+
+  const patient = useGetPatientAnnouncementsQuery(undefined, {
+    skip: !signedIn || role !== 'patient',
+  });
+  const doctor = useGetDoctorAnnouncementsQuery(undefined, {
+    skip: !signedIn || role !== 'doctor',
+  });
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -24,17 +44,35 @@ export function AppUpdateGate() {
     return () => sub.remove();
   }, [refetch]);
 
-  if (!data) return null;
+  if (isLoading) return null;
 
-  const mode =
-    compareVersions(CURRENT, data.minSupportedVersion) < 0
-      ? 'force'
-      : compareVersions(CURRENT, data.latestVersion) < 0
-        ? 'soft'
-        : null;
+  const mode: UpdateMode | null =
+    version == null
+      ? null
+      : compareVersions(CURRENT, version.minSupportedVersion) < 0
+        ? 'force'
+        : compareVersions(CURRENT, version.latestVersion) < 0
+          ? 'soft'
+          : null;
 
-  if (!mode || (mode === 'soft' && later)) return null;
+  if (mode && version) {
+    if (mode === 'soft' && later) return null;
+    return <UpdateModal data={version} mode={mode} onLater={() => setLater(true)} />;
+  }
 
+  const announcements = role === 'doctor' ? doctor.data : patient.data;
+  return <AnnouncementPopup announcements={announcements} />;
+}
+
+function UpdateModal({
+  data,
+  mode,
+  onLater,
+}: {
+  data: AppVersionPolicy;
+  mode: UpdateMode;
+  onLater: () => void;
+}) {
   const storeUrl = Platform.OS === 'ios' ? (data.iosUrl ?? data.androidUrl) : data.androidUrl;
   const openStore = () => {
     if (storeUrl) void Linking.openURL(storeUrl).catch(() => undefined);
@@ -53,7 +91,7 @@ export function AppUpdateGate() {
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={mode === 'soft' ? () => setLater(true) : undefined}
+      onRequestClose={mode === 'soft' ? onLater : undefined}
     >
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityViewIsModal accessibilityRole="alert">
@@ -69,7 +107,7 @@ export function AppUpdateGate() {
           <View style={styles.actions}>
             {mode === 'soft' ? (
               <View style={styles.flex}>
-                <Button label="Later" variant="secondary" onPress={() => setLater(true)} />
+                <Button label="Later" variant="secondary" onPress={onLater} />
               </View>
             ) : null}
             <View style={styles.flex}>
