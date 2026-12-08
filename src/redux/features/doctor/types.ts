@@ -229,6 +229,7 @@ export interface UpdateDoctorProfileInput {
 export interface DoctorTag {
   id: string;
   name: string;
+  color: string;
   appointmentCount: number;
 }
 
@@ -249,6 +250,7 @@ export interface TaggedAppointment {
 export interface DoctorTagDetail {
   id: string;
   name: string;
+  color: string;
   appointmentCount: number;
   appointments: TaggedAppointment[];
 }

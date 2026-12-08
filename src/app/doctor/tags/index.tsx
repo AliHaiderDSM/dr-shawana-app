@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { ChevronRight, Tags } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { TagDot } from '@/components/doctor/tag-dot';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { Screen } from '@/components/ui/screen';
 import { AppText } from '@/components/ui/app-text';
@@ -17,7 +18,7 @@ function TagRow({ tag, onPress }: { tag: DoctorTag; onPress: () => void }) {
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <View style={styles.rowIcon}>
-        <Tags size={icon.md} color={colors.primary} />
+        <TagDot color={tag.color} size={16} />
       </View>
       <View style={styles.flex}>
         <AppText weight="semibold" numberOfLines={1}>

@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { CalendarCheck } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { STATUS_TONE } from '@/components/doctor/parts';
+import { TagDot } from '@/components/doctor/tag-dot';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
 import { Screen } from '@/components/ui/screen';
@@ -50,9 +51,12 @@ export default function DoctorTagScreen() {
     <Screen edges={['left', 'right']} refreshing={refreshing} onRefresh={onRefresh}>
       <Stack.Screen options={{ title }} />
       <View style={styles.head}>
-        <AppText variant="title" accessibilityRole="header">
-          {title}
-        </AppText>
+        <View style={styles.titleRow}>
+          {tag.data ? <TagDot color={tag.data.color} size={14} /> : null}
+          <AppText variant="title" accessibilityRole="header">
+            {title}
+          </AppText>
+        </View>
         {tag.data ? (
           <AppText variant="caption" tone="muted">
             {tag.data.appointmentCount} appointment{tag.data.appointmentCount === 1 ? '' : 's'}
@@ -84,6 +88,7 @@ export default function DoctorTagScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0, gap: space.xxs },
   head: { paddingTop: space.md, gap: space.xxs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   list: { gap: space.md, paddingTop: space.md },
   row: {
     flexDirection: 'row',
