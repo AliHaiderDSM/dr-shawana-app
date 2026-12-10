@@ -59,6 +59,10 @@ export function useDoctorSession() {
   useEffect(
     () =>
       onNotificationTap((data) => {
+        if (data.type === 'doctor_patient_record' && typeof data.patientId === 'string') {
+          router.push({ pathname: '/doctor/patient/[patientId]', params: { patientId: data.patientId } });
+          return;
+        }
         if (data.type !== 'doctor_chat' || typeof data.conversationId !== 'string') return;
         router.push({
           pathname: '/doctor/chat/[conversationId]',
