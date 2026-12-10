@@ -9,6 +9,7 @@ import { colors } from '@/theme/tokens';
 import { restoreSession } from '@/redux/features/auth';
 import { AppPopupGate } from '@/components/app-popup-gate';
 import { DocumentViewerProvider } from '@/components/document-viewer';
+import { OtaUpdateGate } from '@/components/ota-update-gate';
 
 function Navigator() {
   const dispatch = useAppDispatch();
@@ -40,10 +41,12 @@ export default function RootLayout() {
     <Provider store={store}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        <DocumentViewerProvider>
-          <Navigator />
-          <AppPopupGate />
-        </DocumentViewerProvider>
+        <OtaUpdateGate>
+          <DocumentViewerProvider>
+            <Navigator />
+            <AppPopupGate />
+          </DocumentViewerProvider>
+        </OtaUpdateGate>
       </SafeAreaProvider>
     </Provider>
   );
