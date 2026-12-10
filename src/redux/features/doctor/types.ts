@@ -71,6 +71,7 @@ export interface DoctorPatient {
   lastMessage: string | null;
   lastMessageAt: string | null;
   tagColors: string[];
+  tags: { name: string; color: string }[];
 }
 
 export interface PatientFileAppointment {

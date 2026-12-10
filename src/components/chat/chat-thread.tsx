@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { canPreview, useDocumentViewer } from '@/components/document-viewer';
 import { SwipeToReply } from '@/components/chat/swipe-to-reply';
@@ -27,6 +27,7 @@ import { colors, fontSize, icon, maxFontScale, radius, space, touch } from '@/th
 import type { ChatMessage, ChatPage } from '@/redux/features/chat';
 import type { UploadableFile } from '@/types/api';
 import { pickImageFile, validateImage } from '@/utils/files';
+import { cachedMediaUri, downloadMediaToCache } from '@/utils/media-cache';
 
 export type ChatSide = 'patient' | 'doctor';
 
@@ -148,8 +149,21 @@ function Bubble({
 }) {
   const mine = message.sender === me;
   const voice = message.file?.type.startsWith('audio/') ?? false;
-  const FileIcon = message.file?.type.startsWith('image/') ? FileImage : FileText;
+  const isImage = message.file?.type.startsWith('image/') ?? false;
+  const FileIcon = isImage ? FileImage : FileText;
   const fg = mine ? colors.textInverse : colors.text;
+  const [localImage, setLocalImage] = useState<string | null>(null);
+  useEffect(() => {
+    const f = message.file;
+    if (opening || !f || !f.type.startsWith('image/')) return;
+    let active = true;
+    void cachedMediaUri(message.id, f.name, f.type).then((uri) => {
+      if (active) setLocalImage(uri);
+    });
+    return () => {
+      active = false;
+    };
+  }, [opening, message.id, message.file]);
   return (
     <View style={styles.cell}>
       {showDay ? (
@@ -171,6 +185,20 @@ function Bubble({
             ) : null}
             {voice ? (
               <VoiceNote mine={mine} load={() => loadUrl(message)} durationMs={message.file?.durationMs} />
+            ) : isImage && localImage && message.file ? (
+              <Pressable
+                accessibilityRole="imagebutton"
+                accessibilityLabel={`Open ${message.file.name}`}
+                onPress={() => onOpen(message)}
+                style={styles.imagePreview}
+              >
+                <Image source={{ uri: localImage }} style={styles.imagePreviewImg} resizeMode="cover" />
+                {opening ? (
+                  <View style={styles.imageOverlay}>
+                    <ActivityIndicator color={colors.textInverse} />
+                  </View>
+                ) : null}
+              </Pressable>
             ) : message.file ? (
               <Pressable
                 accessibilityRole="button"
@@ -340,10 +368,16 @@ export function ChatThread({
     if (openingId) return;
     setOpeningId(message.id);
     try {
-      const url = await fileUrl(message.id);
-      if (message.file && canPreview(message.file.type)) {
-        view({ url, name: message.file.name, contentType: message.file.type });
+      const f = message.file;
+      if (f && canPreview(f.type)) {
+        let uri = await cachedMediaUri(message.id, f.name, f.type);
+        if (!uri) {
+          const signed = await fileUrl(message.id);
+          uri = await downloadMediaToCache(message.id, f.name, f.type, signed);
+        }
+        view({ url: uri, name: f.name, contentType: f.type });
       } else {
+        const url = await fileUrl(message.id);
         await WebBrowser.openBrowserAsync(url, {
           toolbarColor: colors.surface,
           controlsColor: colors.primary,
@@ -622,6 +656,25 @@ const styles = StyleSheet.create({
     padding: space.sm,
     borderRadius: radius.md,
     minHeight: touch.iconButton,
+  },
+  imagePreview: {
+    width: 220,
+    height: 220,
+    maxWidth: '100%',
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceMuted,
+  },
+  imagePreviewImg: { width: '100%', height: '100%' },
+  imageOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.overlay,
   },
   time: { alignSelf: 'flex-end' },
   loader: { marginVertical: space.lg },

@@ -156,14 +156,14 @@ export function ChatRow({
   lastMessage,
   lastMessageAt,
   unread,
-  tagColors,
+  tags,
   onPress,
 }: {
   name: string;
   lastMessage: string | null;
   lastMessageAt: string | null;
   unread: number;
-  tagColors?: string[];
+  tags?: { name: string; color: string }[];
   onPress: () => void;
 }) {
   return (
@@ -178,24 +178,27 @@ export function ChatRow({
           <AppText weight={unread ? 'bold' : 'semibold'} numberOfLines={1} style={styles.flex}>
             {name}
           </AppText>
-          <View style={styles.chatRight}>
-            {lastMessageAt ? (
-              <AppText variant="caption" tone="muted">
-                {formatDateTime(lastMessageAt)}
-              </AppText>
-            ) : null}
-            {tagColors && tagColors.length ? (
-              <View style={styles.tagDots}>
-                {tagColors.slice(0, 5).map((color, i) => (
-                  <View key={`${color}-${i}`} style={[styles.tagDot, { backgroundColor: color }]} />
-                ))}
-              </View>
-            ) : null}
-          </View>
+          {lastMessageAt ? (
+            <AppText variant="caption" tone="muted">
+              {formatDateTime(lastMessageAt)}
+            </AppText>
+          ) : null}
         </View>
         <AppText variant="caption" tone={unread ? 'default' : 'muted'} numberOfLines={1}>
           {lastMessage ?? 'Start the conversation'}
         </AppText>
+        {tags && tags.length ? (
+          <View style={styles.tagRow}>
+            {tags.slice(0, 4).map((tag, i) => (
+              <View key={`${tag.name}-${i}`} style={styles.tagPill}>
+                <View style={[styles.tagDot, { backgroundColor: tag.color }]} />
+                <AppText variant="caption" tone="muted" numberOfLines={1}>
+                  {tag.name}
+                </AppText>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
     </RowCard>
   );
@@ -242,6 +245,17 @@ const styles = StyleSheet.create({
     gap: space.xxs,
   },
   chatRight: { alignItems: 'flex-end', gap: space.xxs },
-  tagDots: { flexDirection: 'row', gap: space.xxs },
-  tagDot: { width: 10, height: 10, borderRadius: radius.pill },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
+  tagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xxs,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xxs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  tagDot: { width: 8, height: 8, borderRadius: radius.pill },
 });

@@ -41,7 +41,7 @@ export default function DoctorMessagesScreen() {
           lastMessage={item.lastMessage}
           lastMessageAt={item.lastMessageAt}
           unread={item.unread}
-          tagColors={item.tagColors}
+          tags={item.tags}
           onPress={() =>
             router.push({
               pathname: '/doctor/chat/[conversationId]',
