@@ -72,6 +72,15 @@ export default function DoctorChatScreen() {
               })
           : undefined
       }
+      onOpenRecords={
+        id
+          ? () =>
+              router.push({
+                pathname: '/doctor/patient/[patientId]',
+                params: { patientId: id, from: 'chat', tab: 'records' },
+              })
+          : undefined
+      }
       emptyText="Write the first message. The patient gets a notification."
     />
   );

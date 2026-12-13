@@ -24,6 +24,7 @@ export interface ChatMessage {
   file: { name: string; type: string; size: number; durationMs?: number | null } | null;
   replyTo?: ChatReplyTo | null;
   planId?: string | null;
+  kind?: 'record_upload' | null;
   createdAt: string;
 }
 

@@ -647,12 +647,18 @@ function Records({ file }: { file: PatientFile }) {
 }
 
 export default function DoctorPatientFileScreen() {
-  const { patientId = '', from } = useLocalSearchParams<{ patientId: string; from?: string }>();
+  const { patientId = '', from, tab: tabParam } = useLocalSearchParams<{
+    patientId: string;
+    from?: string;
+    tab?: string;
+  }>();
   const fromChat = from === 'chat';
   const file = useGetDoctorPatientFileQuery(patientId, { skip: !patientId, refetchOnMountOrArgChange: true });
   const patientTags = useGetDoctorPatientTagsQuery(patientId, { skip: !patientId });
   const [openChat, openState] = useOpenDoctorChatMutation();
-  const [tab, setTab] = useState<Tab>('visits');
+  const [tab, setTab] = useState<Tab>(
+    TABS.some((t) => t.key === tabParam) ? (tabParam as Tab) : 'visits',
+  );
   const { refreshing, onRefresh } = useRefresh(file.refetch);
   const f = file.data;
 

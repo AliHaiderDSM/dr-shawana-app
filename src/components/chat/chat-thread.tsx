@@ -4,6 +4,7 @@ import {
   ChevronRight,
   FileImage,
   FileText,
+  FolderHeart,
   ImagePlus,
   Mic,
   NotebookPen,
@@ -62,6 +63,7 @@ export interface ChatThreadProps {
   hint: string;
   emptyText: string;
   onOpenPlan?: (planId: string) => void;
+  onOpenRecords?: () => void;
 }
 
 const clock = (iso: string) => {
@@ -134,6 +136,7 @@ function Bubble({
   loadUrl,
   onReply,
   onOpenPlan,
+  onOpenRecords,
   me,
   otherLabel,
 }: {
@@ -144,10 +147,12 @@ function Bubble({
   loadUrl: (m: ChatMessage) => Promise<string>;
   onReply: (m: ChatMessage) => void;
   onOpenPlan?: (planId: string) => void;
+  onOpenRecords?: () => void;
   me: ChatSide;
   otherLabel: string;
 }) {
   const mine = message.sender === me;
+  const isRecordUpload = message.kind === 'record_upload';
   const voice = message.file?.type.startsWith('audio/') ?? false;
   const isImage = message.file?.type.startsWith('image/') ?? false;
   const FileIcon = isImage ? FileImage : FileText;
@@ -176,7 +181,7 @@ function Bubble({
       <SwipeToReply onReply={() => onReply(message)} fromRight={mine}>
         <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
           <View
-            style={[styles.bubble, mine ? styles.mine : styles.theirs]}
+            style={[styles.bubble, mine ? styles.mine : styles.theirs, isRecordUpload && styles.noticeBubble]}
             accessible
             accessibilityLabel={`${mine ? 'You' : otherLabel}: ${message.body ?? (voice ? 'Voice message' : (message.file?.name ?? ''))}, ${clock(message.createdAt)}`}
           >
@@ -212,7 +217,26 @@ function Bubble({
                 </AppText>
               </Pressable>
             ) : null}
-            {message.planId ? (
+            {isRecordUpload ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${message.body ?? 'Uploaded medical records'}. Open medical records`}
+                disabled={!onOpenRecords}
+                onPress={() => onOpenRecords?.()}
+                style={({ pressed }) => [styles.noticeCard, pressed && styles.planPressed]}
+              >
+                <FolderHeart size={icon.md} color={colors.info} />
+                <View style={styles.planText}>
+                  <AppText variant="caption" weight="bold" style={[styles.planTag, { color: colors.info }]}>
+                    MEDICAL RECORDS
+                  </AppText>
+                  <AppText weight="semibold" style={{ color: colors.info }}>
+                    {message.body ?? 'Uploaded new medical records.'}
+                  </AppText>
+                </View>
+                {onOpenRecords ? <ChevronRight size={icon.md} color={colors.info} /> : null}
+              </Pressable>
+            ) : message.planId ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${message.body ?? 'Plan of treatment'}. Open the plan`}
@@ -276,6 +300,7 @@ export function ChatThread({
   hint,
   emptyText,
   onOpenPlan,
+  onOpenRecords,
 }: ChatThreadProps) {
   const { view } = useDocumentViewer();
   const [older, setOlder] = useState<ChatMessage[]>([]);
@@ -446,6 +471,7 @@ export function ChatThread({
                   me={me}
                   otherLabel={otherLabel}
                   onOpenPlan={onOpenPlan}
+                  onOpenRecords={onOpenRecords}
                   onReply={(m) => {
                     setReplyTo(m);
                     input.current?.focus();
@@ -608,6 +634,24 @@ const styles = StyleSheet.create({
   },
   planText: { flexShrink: 1, gap: space.xxs },
   planPressed: { opacity: 0.8 },
+  noticeBubble: {
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
+  noticeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    width: 260,
+    maxWidth: '100%',
+    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.infoGlass,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.infoBorder,
+  },
   planTag: { letterSpacing: 0.6 },
   root: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1, minWidth: 0 },

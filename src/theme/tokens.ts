@@ -38,6 +38,8 @@ export const colors = {
   dangerSoft: '#FDECEA',
   info: '#1F5BB8',
   infoSoft: '#E8F0FC',
+  infoGlass: 'rgba(31, 91, 184, 0.12)',
+  infoBorder: 'rgba(31, 91, 184, 0.35)',
   neutralSoft: '#EEF1F5',
   overlay: 'rgba(30, 37, 51, 0.45)',
   skeleton: '#E6EAF0',
