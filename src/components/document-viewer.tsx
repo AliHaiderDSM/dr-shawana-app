@@ -72,6 +72,7 @@ function OpenExternallyButton({ onPress }: { onPress: () => void }) {
 }
 
 function PdfView({ id, url, name, contentType }: ViewableFile) {
+  const { width } = useWindowDimensions();
   const [localUri, setLocalUri] = useState<string | null>(url.startsWith('file') ? url : null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -112,7 +113,7 @@ function PdfView({ id, url, name, contentType }: ViewableFile) {
 
   if (failed) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { width }]}>
         <AppText tone="muted" center>
           This PDF could not be opened here.
         </AppText>
@@ -123,17 +124,17 @@ function PdfView({ id, url, name, contentType }: ViewableFile) {
 
   if (!localUri) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { width }]}>
         <ActivityIndicator color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={styles.fill}>
+    <View style={[styles.fill, { width }]}>
       <Pdf
         source={{ uri: localUri }}
-        style={styles.pdf}
+        style={[styles.pdf, { width }]}
         onLoadComplete={() => setLoading(false)}
         onError={() => {
           setFailed(true);
