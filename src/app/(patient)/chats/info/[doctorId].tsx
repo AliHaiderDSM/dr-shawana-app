@@ -37,7 +37,7 @@ export default function DoctorInfoScreen() {
     try {
       const { url } = await getUrl({ doctorId, messageId: message.id }).unwrap();
       if (message.file && canPreview(message.file.type)) {
-        view({ url, name: message.file.name, contentType: message.file.type });
+        view({ id: message.id, url, name: message.file.name, contentType: message.file.type });
       } else {
         await WebBrowser.openBrowserAsync(url, {
           toolbarColor: colors.surface,

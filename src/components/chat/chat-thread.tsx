@@ -375,7 +375,7 @@ export function ChatThread({
           const signed = await fileUrl(message.id);
           uri = await downloadMediaToCache(message.id, f.name, f.type, signed);
         }
-        view({ url: uri, name: f.name, contentType: f.type });
+        view({ id: message.id, url: uri, name: f.name, contentType: f.type });
       } else {
         const url = await fileUrl(message.id);
         await WebBrowser.openBrowserAsync(url, {

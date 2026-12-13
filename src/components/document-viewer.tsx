@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -19,10 +20,13 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Pdf from 'react-native-pdf';
+import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import { AppText } from '@/components/ui/app-text';
 import { colors, icon, radius, space, touch } from '@/theme/tokens';
+import { downloadMediaToCache } from '@/utils/media-cache';
 
 export interface ViewableFile {
+  id: string;
   url: string;
   name: string;
   contentType: string;
@@ -57,20 +61,90 @@ export function DocumentViewerProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function PdfView({ url }: { url: string }) {
+function OpenExternallyButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={styles.openButton}>
+      <AppText variant="label" weight="semibold" style={styles.openLabel}>
+        Open in your PDF app
+      </AppText>
+    </Pressable>
+  );
+}
+
+function PdfView({ id, url, name, contentType }: ViewableFile) {
+  const [localUri, setLocalUri] = useState<string | null>(url.startsWith('file') ? url : null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [stalled, setStalled] = useState(false);
+
+  useEffect(() => {
+    if (url.startsWith('file')) return undefined;
+    let active = true;
+    downloadMediaToCache(id, name, contentType, url)
+      .then((uri) => {
+        if (active) setLocalUri(uri);
+      })
+      .catch(() => {
+        if (active) {
+          setFailed(true);
+          setLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, url, name, contentType]);
+
+  useEffect(() => {
+    if (!localUri || !loading) return undefined;
+    const timer = setTimeout(() => setStalled(true), 7000);
+    return () => clearTimeout(timer);
+  }, [localUri, loading]);
+
+  const openExternally = () => {
+    const target = localUri ?? url;
+    void isAvailableAsync()
+      .then((ok) =>
+        ok ? shareAsync(target, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' }) : undefined,
+      )
+      .catch(() => undefined);
+  };
+
+  if (failed) {
+    return (
+      <View style={styles.center}>
+        <AppText tone="muted" center>
+          This PDF could not be opened here.
+        </AppText>
+        <OpenExternallyButton onPress={openExternally} />
+      </View>
+    );
+  }
+
+  if (!localUri) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.fill}>
       <Pdf
-        source={{ uri: url, cache: true }}
+        source={{ uri: localUri }}
         style={styles.pdf}
         onLoadComplete={() => setLoading(false)}
-        onError={() => setLoading(false)}
+        onError={() => {
+          setFailed(true);
+          setLoading(false);
+        }}
         trustAllCerts={false}
       />
       {loading ? (
         <View style={styles.loader}>
           <ActivityIndicator color={colors.primary} />
+          {stalled ? <OpenExternallyButton onPress={openExternally} /> : null}
         </View>
       ) : null}
     </View>
@@ -102,7 +176,13 @@ function DocumentViewerModal({ file, onClose }: { file: ViewableFile; onClose: (
         </View>
         <View style={styles.body}>
           {isPdf ? (
-            <PdfView key={file.url} url={file.url} />
+            <PdfView
+              key={file.url}
+              id={file.id}
+              url={file.url}
+              name={file.name}
+              contentType={file.contentType}
+            />
           ) : isImage ? (
             <ScrollView
               style={styles.fill}
@@ -150,6 +230,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+  },
+  openButton: {
+    marginTop: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  openLabel: { color: colors.textInverse },
   pdf: { flex: 1, width: '100%', backgroundColor: colors.background },
   imageWrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   loader: {

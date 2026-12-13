@@ -516,7 +516,7 @@ function RecordFiles({ file }: { file: PatientFile }) {
     try {
       const { url } = await getUrl({ patientId: file.patient.id, fileId: f.id }).unwrap();
       if (canPreview(f.contentType)) {
-        view({ url, name: f.name, contentType: f.contentType });
+        view({ id: f.id, url, name: f.name, contentType: f.contentType });
       } else {
         await WebBrowser.openBrowserAsync(url, {
           toolbarColor: colors.surface,

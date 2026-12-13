@@ -17,7 +17,7 @@ export function useOpenDocument() {
     try {
       const { url } = await getUrl(file.id).unwrap();
       if (canPreview(file.contentType)) {
-        view({ url, name: file.name, contentType: file.contentType });
+        view({ id: file.id, url, name: file.name, contentType: file.contentType });
       } else {
         await WebBrowser.openBrowserAsync(url, {
           toolbarColor: colors.surface,
