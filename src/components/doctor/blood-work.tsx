@@ -4,30 +4,47 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { EmptyState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
 import { colors, icon, radius, shadow, space } from '@/theme/tokens';
-import type { BloodTest, BloodWork } from '@/redux/features/doctor';
+import type { BloodPoint, BloodTest, BloodWork } from '@/redux/features/doctor';
 
-const TESTS: { test: BloodTest; label: string; unit: string }[] = [
-  { test: 'fsh', label: 'FSH', unit: 'mIU/mL' },
-  { test: 'estradiol', label: 'Estradiol', unit: 'pg/mL' },
-  { test: 'testosterone_free', label: 'Testosterone (Free)', unit: 'pg/mL' },
-  { test: 'testosterone_total', label: 'Testosterone (Total)', unit: 'ng/dL' },
-  { test: 'dhea_s', label: 'DHEA-Sulphate', unit: 'µg/dL' },
-  { test: 'vit_d3', label: 'Vit D3', unit: 'µg/dL' },
-  { test: 'tsh', label: 'TSH', unit: 'µIU/mL' },
-  { test: 'ferritin', label: 'Ferritin', unit: 'ng/mL' },
-  { test: 'b12', label: 'B12', unit: 'pg/mL' },
+const TESTS: { test: BloodTest; label: string; unit: string; internationalUnit: string }[] = [
+  { test: 'fsh', label: 'FSH', unit: 'mIU/mL', internationalUnit: 'IU/L' },
+  { test: 'estradiol', label: 'Estradiol', unit: 'pg/mL', internationalUnit: 'pmol/L' },
+  { test: 'testosterone_free', label: 'Testosterone (Free)', unit: 'pg/mL', internationalUnit: 'pmol/L' },
+  { test: 'testosterone_total', label: 'Testosterone (Total)', unit: 'ng/dL', internationalUnit: 'nmol/L' },
+  { test: 'dhea_s', label: 'DHEA-Sulphate', unit: 'µg/dL', internationalUnit: 'µmol/L' },
+  { test: 'vit_d3', label: 'Vit D3', unit: 'ng/mL', internationalUnit: 'nmol/L' },
+  { test: 'tsh', label: 'TSH', unit: 'µIU/mL', internationalUnit: 'mIU/L' },
+  { test: 'ferritin', label: 'Ferritin', unit: 'ng/mL', internationalUnit: 'µg/L' },
+  { test: 'b12', label: 'B12', unit: 'pg/mL', internationalUnit: 'pmol/L' },
+  { test: 'progesterone', label: 'Progesterone', unit: 'ng/mL', internationalUnit: 'nmol/L' },
+  { test: 'lh', label: 'LH', unit: 'mIU/mL', internationalUnit: 'IU/L' },
+  { test: 'shbg', label: 'SHBG', unit: 'nmol/L', internationalUnit: 'nmol/L' },
+  { test: 'prolactin', label: 'Prolactin', unit: 'ng/mL', internationalUnit: 'mIU/L' },
+  { test: 'amh', label: 'AMH', unit: 'ng/mL', internationalUnit: 'pmol/L' },
+  { test: 'cortisol', label: 'Cortisol', unit: 'µg/dL', internationalUnit: 'nmol/L' },
 ];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const NAME_WIDTH = 132;
-const MIN_CELL = 84;
+const MIN_CELL = 108;
 
 const shortDate = (iso: string) => {
   const [y, m, d] = iso.split('-');
   return `${Number(d)} ${MONTHS[Number(m) - 1] ?? ''} ${y?.slice(2) ?? ''}`;
 };
 
-const num = (value: number) => String(Number(value.toFixed(2)));
+const num = (value: number) => String(Number(value.toFixed(3)));
+
+function valueLines(test: (typeof TESTS)[number], point: BloodPoint, fallbackUnit: string) {
+  const sign = point.qualifier ?? '';
+  if (!point.us || !point.international) return [`${sign}${num(point.value)} ${point.unit ?? fallbackUnit}`];
+  const us = `${sign}${num(Number(point.us))} ${test.unit}`;
+  if (test.unit === test.internationalUnit) return [us];
+  return [
+    us,
+    `${sign}${num(Number(point.international))} ${test.internationalUnit}`,
+  ];
+}
 
 export function BloodWorkView({ data }: { data: BloodWork }) {
   const [width, setWidth] = useState(0);
@@ -84,7 +101,7 @@ export function BloodWorkView({ data }: { data: BloodWork }) {
                   {t.label}
                 </AppText>
                 <AppText variant="caption" tone="muted" numberOfLines={1}>
-                  {units.get(t.test) ?? t.unit}
+                  {t.unit === t.internationalUnit ? t.unit : `${t.unit} · ${t.internationalUnit}`}
                 </AppText>
               </View>
             );
@@ -115,13 +132,24 @@ export function BloodWorkView({ data }: { data: BloodWork }) {
                     const point = row?.points.find((p) => p.date === date);
                     return (
                       <View key={date} style={[styles.cell, styles.valueCell, { width: cell }]}>
-                        <AppText
-                          variant="label"
-                          weight={point ? 'semibold' : undefined}
-                          tone={point ? undefined : 'muted'}
-                        >
-                          {point ? num(point.value) : '—'}
-                        </AppText>
+                        {point ? (
+                          valueLines(t, point, units.get(t.test) ?? t.unit).map((line, index) => (
+                            <AppText
+                              key={index}
+                              variant={index === 0 ? 'label' : 'caption'}
+                              weight={index === 0 ? 'semibold' : undefined}
+                              tone={index === 0 ? undefined : 'muted'}
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                            >
+                              {line}
+                            </AppText>
+                          ))
+                        ) : (
+                          <AppText variant="label" tone="muted">
+                            —
+                          </AppText>
+                        )}
                       </View>
                     );
                   })}
@@ -163,7 +191,7 @@ const styles = StyleSheet.create({
   nameColumn: { width: NAME_WIDTH, backgroundColor: colors.surface },
   row: { flexDirection: 'row' },
   cell: {
-    height: 48,
+    height: 56,
     justifyContent: 'center',
     paddingHorizontal: space.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,

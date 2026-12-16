@@ -201,11 +201,26 @@ export type BloodTest =
   | 'vit_d3'
   | 'tsh'
   | 'ferritin'
-  | 'b12';
+  | 'b12'
+  | 'progesterone'
+  | 'lh'
+  | 'shbg'
+  | 'prolactin'
+  | 'amh'
+  | 'cortisol';
+
+export interface BloodPoint {
+  date: string;
+  value: number;
+  unit?: string;
+  qualifier?: '<' | '>' | null;
+  us?: string | null;
+  international?: string | null;
+}
 
 export interface BloodWork {
   dates: string[];
-  tests: { test: BloodTest; unit: string; points: { date: string; value: number }[] }[];
+  tests: { test: BloodTest; unit: string; points: BloodPoint[] }[];
 }
 
 export interface DoctorProfile {
