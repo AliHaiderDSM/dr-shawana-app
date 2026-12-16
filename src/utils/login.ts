@@ -13,7 +13,7 @@ export const loginSchema = z.object({
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, 'Enter the 6-digit code from the clinic'),
+    .regex(/^\d{6}$/, 'Enter the 6-digit code'),
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;

@@ -7,6 +7,7 @@ export type { AppSession, LoginInput, PasswordLoginInput, ResetPasswordInput, Se
 export type { AppRole } from './storage';
 
 export const {
+  useRequestOtpMutation,
   useLoginMutation,
   useLogoutMutation,
   usePasswordLoginMutation,

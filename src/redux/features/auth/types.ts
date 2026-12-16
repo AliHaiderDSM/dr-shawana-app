@@ -17,6 +17,12 @@ export interface LoginInput {
   device?: string | null;
 }
 
+export interface OtpSent {
+  phoneEnding: string;
+  expiresInSeconds: number;
+  resendInSeconds: number;
+}
+
 export interface PasswordLoginInput {
   phone: string;
   password: string;

@@ -5,11 +5,13 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { WhatsappCodeStep } from '@/components/auth/whatsapp-code-step';
 import { AppText } from '@/components/ui/app-text';
 import { Notice } from '@/components/ui/bits';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Screen } from '@/components/ui/screen';
+import { useWhatsappCode } from '@/hooks/use-whatsapp-code';
 import { DEVICE, loginSchema, type LoginValues } from '@/utils/login';
 import { errorMessage } from '@/lib/errors';
 import { sanitizeCode, sanitizePhone } from '@/lib/phone';
@@ -114,27 +116,42 @@ function CodeForm({ onSession }: { onSession: (session: Session) => Promise<void
     resolver: zodResolver(loginSchema),
     defaultValues: { phone: '', code: '' },
   });
+  const otp = useWhatsappCode();
   const submit = form.handleSubmit(async (values) => {
     const session = await login({ ...values, device: DEVICE })
       .unwrap()
       .catch(() => null);
     if (session) await onSession(session);
   });
+  const send = async () => {
+    reset();
+    if (!(await form.trigger('phone'))) return;
+    if (await otp.send(form.getValues('phone'))) form.resetField('code');
+  };
+  const sanitizeAndRestart = (value: string) => {
+    if (error) reset();
+    if (otp.phoneEnding || otp.error) otp.startOver();
+    return sanitizePhone(value);
+  };
   return (
-    <View style={styles.form}>
+    <WhatsappCodeStep
+      otp={otp}
+      onSend={() => void send()}
+      phoneField={
+        <FormField
+          control={form.control}
+          name="phone"
+          sanitize={sanitizeAndRestart}
+          label="Phone number"
+          placeholder="0300 1234567"
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          textContentType="telephoneNumber"
+          returnKeyType="next"
+        />
+      }
+    >
       {error ? <Notice tone="warning">{errorMessage(error)}</Notice> : null}
-      <FormField
-        control={form.control}
-        name="phone"
-        sanitize={sanitizePhone}
-        label="Phone number"
-        placeholder="0300 1234567"
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        textContentType="telephoneNumber"
-        returnKeyType="next"
-        onChange={() => error && reset()}
-      />
       <FormField
         control={form.control}
         name="code"
@@ -150,11 +167,7 @@ function CodeForm({ onSession }: { onSession: (session: Session) => Promise<void
         onChange={() => error && reset()}
       />
       <Button label="Log in" icon={LogIn} loading={isLoading} onPress={() => void submit()} />
-      <AppText variant="label" tone="muted" center>
-        No code? Ask the clinic at your visit or by phone. Each code works once, for 24 hours. After logging
-        in you can make a password.
-      </AppText>
-    </View>
+    </WhatsappCodeStep>
   );
 }
 
@@ -180,7 +193,7 @@ export default function LoginScreen() {
         <AppText tone="muted" center>
           {mode === 'password'
             ? 'Patients and doctors log in here with their password.'
-            : 'First time? Log in with your phone number and the 6-digit code from the clinic.'}
+            : 'First time? Enter the phone number you gave the clinic. We send you a code on WhatsApp.'}
         </AppText>
       </View>
 
@@ -191,7 +204,7 @@ export default function LoginScreen() {
         onChange={setMode}
         options={[
           ['password', 'Password'],
-          ['code', 'Code from clinic'],
+          ['code', 'Login with code'],
         ]}
       />
       {mode === 'password' ? <PasswordForm /> : <CodeForm onSession={onSession} />}

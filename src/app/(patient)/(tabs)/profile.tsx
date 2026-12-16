@@ -42,7 +42,7 @@ export default function ProfileScreen() {
       title: 'Log out?',
       message: p?.hasPassword
         ? 'Log in again with your phone number and password.'
-        : 'To log in again you will need a new code from the clinic, or make a password first.',
+        : 'To log in again you will need a new code on WhatsApp or from the clinic, or make a password first.',
       confirmLabel: 'Log out',
       destructive: true,
       onConfirm: () => {

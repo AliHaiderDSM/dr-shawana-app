@@ -1,8 +1,19 @@
 import { baseApi, unwrapData } from '../../api/baseApi';
-import type { AppSession, LoginInput, PasswordLoginInput, ResetPasswordInput, Session } from './types';
+import type {
+  AppSession,
+  LoginInput,
+  OtpSent,
+  PasswordLoginInput,
+  ResetPasswordInput,
+  Session,
+} from './types';
 
 export const authApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
+    requestOtp: build.mutation<OtpSent, { phone: string }>({
+      query: (body) => ({ url: '/patient/auth/otp', method: 'POST', body }),
+      transformResponse: unwrapData<OtpSent>,
+    }),
     login: build.mutation<Session, LoginInput>({
       query: (body) => ({ url: '/patient/auth/login', method: 'POST', body }),
       transformResponse: unwrapData<Session>,
