@@ -2,7 +2,7 @@
   "expo": {
     "name": "DSM Nexus",
     "slug": "dsm-clinic-patient",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "scheme": "dsmclinic",
     "platforms": [
       "ios",
