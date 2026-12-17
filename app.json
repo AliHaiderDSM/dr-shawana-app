@@ -15,7 +15,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.dsmclinics.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "AppStoreID": "6841970152"
       }
     },
     "android": {

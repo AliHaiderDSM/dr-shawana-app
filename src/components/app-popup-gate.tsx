@@ -17,6 +17,7 @@ import { useAppSelector } from '@/redux/hooks';
 import { colors, icon, radius, space } from '@/theme/tokens';
 
 const CURRENT = Constants.expoConfig?.version ?? '0.0.0';
+const APP_STORE_URL = 'https://apps.apple.com/app/id6841970152';
 
 type UpdateMode = 'force' | 'soft';
 
@@ -61,8 +62,7 @@ export function AppPopupGate() {
     };
   }, [refetch]);
 
-  const belowMinimum =
-    version != null && compareVersions(CURRENT, version.minSupportedVersion) < 0;
+  const belowMinimum = version != null && compareVersions(CURRENT, version.minSupportedVersion) < 0;
   const mode: UpdateMode | null = belowMinimum ? 'force' : storeHasUpdate ? 'soft' : null;
 
   if (mode) {
@@ -83,9 +83,10 @@ function UpdateModal({
   mode: UpdateMode;
   onLater: () => void;
 }) {
-  const storeUrl = Platform.OS === 'ios' ? (data?.iosUrl ?? data?.androidUrl) : data?.androidUrl;
+  const ios = Platform.OS === 'ios';
+  const storeUrl = ios ? (data?.iosUrl ?? APP_STORE_URL) : data?.androidUrl;
   const openStore = async () => {
-    const started = await ExpoInAppUpdates.startUpdate(mode === 'force').catch(() => false);
+    const started = ios ? false : await ExpoInAppUpdates.startUpdate(mode === 'force').catch(() => false);
     if (!started && storeUrl) void Linking.openURL(storeUrl).catch(() => undefined);
     if (mode === 'soft') onLater();
   };
