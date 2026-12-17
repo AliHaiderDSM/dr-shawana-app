@@ -13,6 +13,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { DOCUMENT_TYPE_LABELS } from '@/lib/document-types';
 import { formatDate, formatDateTime, formatDay, formatSize, formatTime } from '@/lib/format';
 import { MODE_LABELS, REQUEST_CATEGORY_LABELS, REQUEST_STATUS, appointmentStatus } from '@/lib/labels';
 import { colors, icon, radius, space, touch } from '@/theme/tokens';
@@ -212,17 +213,14 @@ export function DocumentCard({
     <Card>
       <View style={styles.headerRow}>
         <AppText variant="label" weight="semibold" style={styles.flex} numberOfLines={2}>
-          {d.title || (d.type === 'imaging' ? 'Imaging record' : 'Medical record')}
+          {d.title || DOCUMENT_TYPE_LABELS[d.type]}
         </AppText>
         <StatusBadge
           label={d.uploadedByPatient ? 'Uploaded by you' : 'From clinic'}
           tone={d.uploadedByPatient ? 'info' : 'primary'}
         />
       </View>
-      <Meta
-        icon={CalendarDays}
-        text={`${formatDate(d.date)} · ${d.type === 'imaging' ? 'Imaging' : 'Lab / medical report'}`}
-      />
+      <Meta icon={CalendarDays} text={`${formatDate(d.date)} · ${DOCUMENT_TYPE_LABELS[d.type]}`} />
       <View style={styles.files}>
         {d.files.map((file) => (
           <FileButton

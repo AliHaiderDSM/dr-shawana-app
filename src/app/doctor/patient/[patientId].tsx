@@ -28,6 +28,7 @@ import { PatientTags } from '@/components/doctor/patient-tags';
 import { BloodWorkView } from '@/components/doctor/blood-work';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { HowToUseBox, PrescriptionHeading, PrescriptionSections } from '@/components/prescription-sections';
+import { DOCUMENT_TYPE_LABELS } from '@/lib/document-types';
 import { groupHowToUse } from '@/lib/prescription-blocks';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
@@ -545,7 +546,7 @@ function RecordFiles({ file }: { file: PatientFile }) {
         <Entry key={r.key} date={r.date} last={index === groups.length - 1}>
           <View style={styles.between}>
             <StatusBadge
-              label={r.type === 'imaging' ? 'Imaging' : 'Lab / medical report'}
+              label={DOCUMENT_TYPE_LABELS[r.type]}
               tone={r.type === 'imaging' ? 'info' : 'primary'}
             />
             <AppText variant="caption" tone="muted">
@@ -647,7 +648,11 @@ function Records({ file }: { file: PatientFile }) {
 }
 
 export default function DoctorPatientFileScreen() {
-  const { patientId = '', from, tab: tabParam } = useLocalSearchParams<{
+  const {
+    patientId = '',
+    from,
+    tab: tabParam,
+  } = useLocalSearchParams<{
     patientId: string;
     from?: string;
     tab?: string;
@@ -656,9 +661,7 @@ export default function DoctorPatientFileScreen() {
   const file = useGetDoctorPatientFileQuery(patientId, { skip: !patientId, refetchOnMountOrArgChange: true });
   const patientTags = useGetDoctorPatientTagsQuery(patientId, { skip: !patientId });
   const [openChat, openState] = useOpenDoctorChatMutation();
-  const [tab, setTab] = useState<Tab>(
-    TABS.some((t) => t.key === tabParam) ? (tabParam as Tab) : 'visits',
-  );
+  const [tab, setTab] = useState<Tab>(TABS.some((t) => t.key === tabParam) ? (tabParam as Tab) : 'visits');
   const { refreshing, onRefresh } = useRefresh(file.refetch);
   const f = file.data;
 

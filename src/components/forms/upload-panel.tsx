@@ -6,6 +6,7 @@ import { Notice } from '@/components/ui/bits';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { TextField } from '@/components/ui/text-field';
+import { DOCUMENT_TYPE_HINTS, DOCUMENT_TYPE_LABELS } from '@/lib/document-types';
 import { errorMessage } from '@/lib/errors';
 import { formatSize } from '@/lib/format';
 import { colors, icon, radius, space, touch } from '@/theme/tokens';
@@ -46,15 +47,13 @@ export function UploadPanel() {
       valid.push(file);
     }
     const tooMany = valid.length > room;
-    setProblem(
-      tooMany ? `You can add at most ${MAX_UPLOAD_FILES} files at a time.` : firstError,
-    );
+    setProblem(tooMany ? `You can add at most ${MAX_UPLOAD_FILES} files at a time.` : firstError);
     setFiles([...current, ...valid.slice(0, room)]);
   };
 
   const pickInto = (kind: DocumentType, current: UploadableFile[]) =>
     Alert.alert(
-      kind === 'imaging' ? 'Add imaging' : 'Add a PDF or file',
+      DOCUMENT_TYPE_LABELS[kind],
       kind === 'imaging'
         ? 'Scans such as ultrasound, mammogram or DEXA. They are kept in your medical records.'
         : 'Lab or blood test reports. Your doctor uses them for your results.',
@@ -140,8 +139,8 @@ export function UploadPanel() {
         </View>
       ) : files.length === 0 ? (
         <View style={styles.pickers}>
-          <PickButton label="PDF or file" icon={FileText} onPress={() => pick('medical_record')} />
-          <PickButton label="Imaging" icon={ScanLine} onPress={() => pick('imaging')} />
+          <PickButton type="medical_record" icon={FileText} onPress={() => pick('medical_record')} />
+          <PickButton type="imaging" icon={ScanLine} onPress={() => pick('imaging')} />
         </View>
       ) : (
         <View style={styles.list}>
@@ -157,7 +156,7 @@ export function UploadPanel() {
                   {file.name}
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {type === 'imaging' ? 'Imaging' : 'PDF or file'}
+                  {DOCUMENT_TYPE_LABELS[type]}
                   {file.size ? ` · ${formatSize(file.size)}` : ''}
                 </AppText>
               </View>
@@ -175,12 +174,7 @@ export function UploadPanel() {
             </View>
           ))}
           {!busy && files.length < MAX_UPLOAD_FILES ? (
-            <Button
-              label="Add more files"
-              icon={Plus}
-              variant="ghost"
-              onPress={() => pick(type)}
-            />
+            <Button label="Add more files" icon={Plus} variant="ghost" onPress={() => pick(type)} />
           ) : null}
         </View>
       )}
@@ -230,24 +224,27 @@ export function UploadPanel() {
 }
 
 function PickButton({
-  label,
+  type,
   icon: Icon,
   onPress,
 }: {
-  label: string;
+  type: DocumentType;
   icon: typeof FileText;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Choose ${label.toLowerCase()}`}
+      accessibilityLabel={`${DOCUMENT_TYPE_LABELS[type]}. ${DOCUMENT_TYPE_HINTS[type]}`}
       onPress={onPress}
       style={({ pressed }) => [styles.pick, pressed && styles.pickPressed]}
     >
       <Icon size={icon.lg} color={colors.primary} />
       <AppText variant="caption" weight="semibold" center numberOfLines={2}>
-        {label}
+        {DOCUMENT_TYPE_LABELS[type]}
+      </AppText>
+      <AppText variant="caption" tone="muted" center>
+        {DOCUMENT_TYPE_HINTS[type]}
       </AppText>
     </Pressable>
   );
