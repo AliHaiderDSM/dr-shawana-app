@@ -71,6 +71,48 @@ function ErrorText({ error }: { error?: string }) {
   ) : null;
 }
 
+const SEVERITY_LEVELS = [
+  { value: 0, label: 'None' },
+  { value: 1, label: 'Mild' },
+  { value: 2, label: 'Moderate' },
+  { value: 3, label: 'Severe' },
+] as const;
+
+function SeverityRow({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  disabled: boolean;
+  onChange: (level: number) => void;
+}) {
+  return (
+    <View style={styles.severity} accessibilityRole="radiogroup" accessibilityLabel={`${label} severity`}>
+      {SEVERITY_LEVELS.map((level) => {
+        const active = value === level.value;
+        return (
+          <Pressable
+            key={level.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: active, disabled }}
+            accessibilityLabel={`${level.value} ${level.label}`}
+            disabled={disabled}
+            onPress={() => onChange(level.value)}
+            style={[styles.severityChip, active && styles.severityChipOn]}
+          >
+            <AppText variant="caption" weight="semibold" tone={active ? 'inverse' : 'muted'}>
+              {level.value} {level.label}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const ORDINALS = ['1st', '2nd', '3rd'];
 const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
 
@@ -352,6 +394,21 @@ function FieldInput({
       );
     case 'checks': {
       const selected = Array.isArray(value) ? (value as string[]) : [];
+      const severityKey = field.severityKey;
+      const rawLevels = severityKey ? values[severityKey] : undefined;
+      const levels =
+        rawLevels && typeof rawLevels === 'object' && !Array.isArray(rawLevels)
+          ? (rawLevels as Record<string, number>)
+          : {};
+      const toggle = (v: string, groupValues: string[]) => {
+        const next = toggleCheck(selected, v, groupValues);
+        onChange(field.key, next);
+        if (severityKey) {
+          const nextLevels: Record<string, number> = {};
+          for (const k of next) nextLevels[k] = levels[k] ?? 1;
+          onChange(severityKey, nextLevels);
+        }
+      };
       return (
         <View style={styles.checks}>
           <AppText variant="label">{label}</AppText>
@@ -364,15 +421,27 @@ function FieldInput({
                     {group.title}
                   </AppText>
                 ) : null}
-                {group.options.map(([v, l]) => (
-                  <CheckRow
-                    key={v}
-                    label={l}
-                    checked={selected.includes(v)}
-                    disabled={disabled}
-                    onPress={() => onChange(field.key, toggleCheck(selected, v, groupValues))}
-                  />
-                ))}
+                {group.options.map(([v, l]) => {
+                  const checked = selected.includes(v);
+                  return (
+                    <View key={v} style={styles.group}>
+                      <CheckRow
+                        label={l}
+                        checked={checked}
+                        disabled={disabled}
+                        onPress={() => toggle(v, groupValues)}
+                      />
+                      {severityKey && checked ? (
+                        <SeverityRow
+                          label={l}
+                          value={levels[v] ?? 1}
+                          disabled={disabled}
+                          onChange={(level) => onChange(severityKey, { ...levels, [v]: level })}
+                        />
+                      ) : null}
+                    </View>
+                  );
+                })}
               </View>
             );
           })}
@@ -538,6 +607,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   checkOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  severity: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.xs,
+    paddingLeft: space.md,
+    paddingBottom: space.xs,
+  },
+  severityChip: {
+    paddingVertical: space.xs,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  severityChipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   box: {
     width: 22,
     height: 22,

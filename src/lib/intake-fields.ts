@@ -35,7 +35,11 @@ export type IntakeField =
   | (Base & { kind: 'date' })
   | (Base & { kind: 'bool' })
   | (Base & { kind: 'choice'; options: readonly Option[] })
-  | (Base & { kind: 'checks'; groups: readonly { title?: string; options: readonly Option[] }[] })
+  | (Base & {
+      kind: 'checks';
+      groups: readonly { title?: string; options: readonly Option[] }[];
+      severityKey?: string;
+    })
   | (Base & { kind: 'surgeries'; options: readonly Option[] })
   | (Base & { kind: 'family'; relatives: readonly Option[]; conditions: readonly Option[] })
   | (Base & { kind: 'bmi' });
@@ -423,23 +427,140 @@ export const INTAKE_PARTS: IntakePart[] = [
       {
         kind: 'checks',
         key: 'symptoms',
-        label: 'Tick every symptom you have',
+        severityKey: 'severity',
+        label: 'Tick a symptom, then rate it: 0 none, 1 mild, 2 moderate, 3 severe',
         groups: [
           {
+            title: 'Symptoms affecting your mind and cognition',
             options: [
-              ['hair_loss', 'Hair Loss'],
-              ['tinnitus', 'Ear Ringing'],
-              ['weight_gain', 'Weight Gain'],
-              ['belly_fat', 'Belly Fat'],
-              ['weight_loss', 'Weight Loss'],
-              ['frozen_shoulder', 'Frozen Shoulder'],
-              ['marital_conflicts', 'Marital Conflicts'],
-              ['vaginal_itching', 'Vaginal Itching'],
-              ['recurrent_utis', 'Recurrent UTIs'],
-              ['skin_issues', 'Skin issues'],
-              ['headaches', 'Headaches'],
-              ['dizziness_vertigo', 'Dizziness / Vertigo'],
+              ['difficulty_concentrating', 'Difficulty in concentrating'],
+              ['brain_fog', 'Memory problems'],
+              ['word_finding_difficulty', 'Word-finding difficulty'],
+              ['reduced_multitasking', 'Reduced ability to multitask'],
+            ],
+          },
+          {
+            title: 'Symptoms affecting your mood and sense of self',
+            options: [
+              ['mood_swings', 'Mood swings'],
+              ['irritability', 'Irritability'],
               ['lack_of_tolerance', 'Lack of tolerance / Rage'],
+              ['feeling_anxious', 'Feeling anxious'],
+              ['panic_attacks', 'Panic attacks'],
+              ['feeling_tense', 'Feeling tense / nervous'],
+              ['crying_spells', 'Crying spells'],
+              ['feeling_depressed', 'Feeling unhappy or depressed'],
+              ['flat_mood', 'Flat mood'],
+              ['low_motivation', 'Low motivation'],
+              ['low_self_worth', 'Low self-worth'],
+              ['feeling_hopeless', 'Feeling hopeless'],
+              ['feeling_bad_about_yourself', 'Feeling bad about yourself'],
+              ['not_feeling_yourself', 'Not feeling yourself / not recognising yourself'],
+              ['loss_of_interest', 'Loss of interest in most things'],
+              ['self_harm_thoughts', 'Thoughts of self-harm including suicidal thoughts'],
+              ['unhealthy_food_behaviour', 'Unhealthy food-related thoughts or behaviours'],
+              ['addictive_behaviour', 'Addictive thoughts/behaviour (alcohol, smoking, drugs or gambling)'],
+            ],
+          },
+          {
+            title: 'Symptoms affecting your nervous system',
+            options: [
+              ['fatigue', 'Fatigue / low energy'],
+              ['difficulty_sleeping', 'Difficulty sleeping'],
+              ['low_libido', 'Loss of interest in sex'],
+              ['headaches', 'Headaches'],
+              ['migraines', 'Migraines'],
+              ['tinnitus', 'Tinnitus (buzzing or ringing in the ears)'],
+              ['pins_and_needles', 'Pins or needles in any part of the body'],
+              ['hot_flushes', 'Hot flushes'],
+              ['night_sweats', 'Night sweats'],
+              ['crawling_sensation', 'Formication (sensation of insects crawling over the skin)'],
+              ['dizziness_vertigo', 'Feeling dizzy or faint'],
+              ['internal_tremors', 'Internal tremors'],
+              ['restless_legs', 'Restless legs'],
+            ],
+          },
+          {
+            title: 'Symptoms affecting your skin and hair',
+            options: [
+              ['dry_skin', 'Dry skin'],
+              ['skin_itching', 'Itchy skin'],
+              ['dry_hair', 'Dry hair'],
+              ['hair_loss', 'Hair loss'],
+              ['skin_issues', 'Skin issues'],
+              ['nail_changes', 'Brittle nails'],
+            ],
+          },
+          {
+            title: 'Symptoms affecting your digestive system',
+            options: [
+              ['weight_gain', 'Weight gain'],
+              ['weight_loss', 'Weight loss'],
+              ['belly_fat', 'Belly fat'],
+              ['bloating', 'Bloating'],
+              ['constipation', 'Constipation'],
+              ['gas', 'Wind/flatulence'],
+              ['abdominal_pain', 'Abdominal pain'],
+              ['heartburn', 'Heartburn'],
+              ['diarrhea', 'Diarrhoea'],
+            ],
+          },
+          {
+            title: 'Symptoms affecting your menstrual cycle or genitourinary system',
+            options: [
+              ['heavier_periods', 'Heavier periods than before'],
+              ['lighter_periods', 'Lighter periods than before'],
+              ['longer_periods', 'Longer periods than before'],
+              ['shorter_periods', 'Shorter periods than before'],
+              ['longer_cycle', 'Longer cycle length than before (periods further apart)'],
+              ['shorter_cycle', 'Shorter cycle length than before (periods closer together)'],
+              ['irregular_periods', 'Erratic/irregular periods'],
+              ['vaginal_dryness', 'Vaginal dryness'],
+              ['vaginal_itching', 'Itching of skin around the vulva'],
+              ['painful_sex', 'Painful sex'],
+              ['frequent_urination', 'Frequent urination'],
+              ['stress_incontinence', 'Urinary incontinence'],
+              ['nocturia', 'Nocturia (increased need to pass urine at night)'],
+              ['recurrent_utis', 'Urinary tract infections'],
+              ['painful_urination', 'Pain passing urine'],
+            ],
+          },
+          {
+            title: 'Symptoms affecting your musculoskeletal system',
+            options: [
+              ['joint_pains', 'Joint pains'],
+              ['muscle_pains', 'Muscle pains'],
+              ['joint_stiffness', 'Joint / muscle stiffness'],
+              ['frozen_shoulder', 'Frozen shoulder'],
+              ['foot_pain', 'Foot pain'],
+            ],
+          },
+          {
+            title: 'Other symptoms',
+            options: [
+              ['breast_pain', 'Breast pain/sensitivity'],
+              ['palpitations', 'Palpitations (heart beating quickly or strongly)'],
+              ['difficulty_breathing', 'Difficulty breathing'],
+              ['chest_pain', 'Chest pain'],
+              ['hay_fever', 'New / worsening hay fever'],
+              ['food_intolerances', 'New / worsening food intolerances'],
+              ['reduced_alcohol_tolerance', 'Reduced alcohol tolerance'],
+              ['dry_eyes', 'Dry eyes'],
+              ['dry_mouth', 'Dry mouth'],
+              ['burning_mouth', 'Burning mouth'],
+              ['increased_smell', 'Altered sense of smell'],
+              ['worsening_mental_condition', 'Worsening of a long-term mental health condition'],
+              ['worsening_physical_condition', 'Worsening of a long-term physical health condition'],
+            ],
+          },
+          {
+            title: 'Impact on your quality of life',
+            options: [
+              ['impact_work', 'Impact on your ability to work'],
+              ['marital_conflicts', 'Impact on your relationship with your spouse/partner'],
+              ['impact_family', 'Impact on your relationship with other family relatives'],
+              ['impact_social', 'Impact on your social life'],
+              ['impact_activity', 'Impact on your ability to remain active and/or exercise'],
             ],
           },
         ],
@@ -517,6 +638,17 @@ export function toValues(
     switch (f.kind) {
       case 'checks':
         values[f.key] = Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : [];
+        if (f.severityKey) {
+          const sev = source[f.severityKey];
+          values[f.severityKey] =
+            sev && typeof sev === 'object' && !Array.isArray(sev)
+              ? Object.fromEntries(
+                  Object.entries(sev as Record<string, unknown>).filter(
+                    ([, level]) => typeof level === 'number',
+                  ),
+                )
+              : {};
+        }
         break;
       case 'bool':
         values[f.key] = raw === true;
@@ -587,9 +719,15 @@ export function toApi(part: IntakePart, values: IntakeValues) {
     const v = values[f.key];
     const shown = visible(f, values);
     switch (f.kind) {
-      case 'checks':
-        body[f.key] = shown && Array.isArray(v) ? v : [];
+      case 'checks': {
+        const list = shown && Array.isArray(v) ? (v as string[]) : [];
+        body[f.key] = list;
+        if (f.severityKey) {
+          const levels = (values[f.severityKey] as Record<string, number> | undefined) ?? {};
+          body[f.severityKey] = Object.fromEntries(list.map((k) => [k, levels[k] ?? 1]));
+        }
         break;
+      }
       case 'bool':
         body[f.key] = shown && v === true;
         break;

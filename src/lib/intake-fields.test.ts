@@ -17,6 +17,7 @@ import {
 
 const basic = INTAKE_PARTS.find((p) => p.id === 'basic')!;
 const history = INTAKE_PARTS.find((p) => p.id === 'history')!;
+const symptoms = INTAKE_PARTS.find((p) => p.id === 'symptoms')!;
 
 describe('intake fields', () => {
   it('adds the point to the height like the website', () => {
@@ -32,10 +33,25 @@ describe('intake fields', () => {
     expect(toggleCheck(['nafld'], 'nafld', group)).toEqual([]);
   });
 
+  it('loads symptom severity and sends a level for every ticked symptom', () => {
+    const loaded = toValues(symptoms, { symptoms: ['fatigue', 'headaches'], severity: { fatigue: 2 } });
+    expect(loaded.symptoms).toEqual(['fatigue', 'headaches']);
+    expect(loaded.severity).toEqual({ fatigue: 2 });
+    const body = toApi(symptoms, loaded);
+    expect(body.symptoms).toEqual(['fatigue', 'headaches']);
+    expect(body.severity).toEqual({ fatigue: 2, headaches: 1 });
+  });
+
   it('starts from the patient record and sends hidden answers as empty', () => {
     const values = toValues(basic, null, { name: 'Ayesha', age: 48, city: 'Lahore', country: null });
     expect(values).toMatchObject({ name: 'Ayesha', age: '48', city: 'Lahore', country: '' });
-    expect(missing(basic, values)).toEqual(['country', 'weightKg', 'heightFeet', 'maritalStatus']);
+    expect(missing(basic, values)).toEqual([
+      'country',
+      'weightKg',
+      'heightFeet',
+      'maritalStatus',
+      'occupation',
+    ]);
 
     const filled = {
       ...values,
@@ -44,6 +60,7 @@ describe('intake fields', () => {
       heightFeet: '5.4',
       maritalStatus: 'single',
       marriedYears: '5',
+      occupation: 'Teacher',
     };
     expect(missing(basic, filled)).toEqual([]);
     expect(toApi(basic, filled)).toMatchObject({
