@@ -303,5 +303,4 @@ export const doctorChatArrived = (conversationId?: string) =>
       : [{ type: 'DoctorThread' as const }]),
   ]);
 
-export type * from './types';
-export { EDUCATIONAL_RESOURCE_FIELDS } from './types';
+export * from './types';

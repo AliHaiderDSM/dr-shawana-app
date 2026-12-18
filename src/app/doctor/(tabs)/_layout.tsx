@@ -1,8 +1,23 @@
-import { Tabs } from 'expo-router';
-import { House, UserRound, Users } from 'lucide-react-native';
+import { Tabs, router } from 'expo-router';
+import { ChevronLeft, House, UserRound, Users } from 'lucide-react-native';
+import { Pressable } from 'react-native';
 import { MessagesTabButton } from '@/components/navigation/messages-tab-button';
-import { colors, fontSize } from '@/theme/tokens';
+import { colors, fontSize, icon } from '@/theme/tokens';
 import { useGetDoctorHomeQuery } from '@/redux/features/doctor';
+
+function HomeBackButton() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      hitSlop={12}
+      onPress={() => router.navigate('/doctor')}
+      style={{ paddingHorizontal: 12 }}
+    >
+      <ChevronLeft size={icon.lg} color={colors.primary} />
+    </Pressable>
+  );
+}
 
 export default function DoctorTabsLayout() {
   const unread = useGetDoctorHomeQuery().data?.counts.unread ?? 0;
@@ -34,6 +49,7 @@ export default function DoctorTabsLayout() {
         options={{
           title: 'My patients',
           tabBarLabel: 'Patients',
+          headerLeft: () => <HomeBackButton />,
           tabBarIcon: ({ color, size }) => <Users color={color} size={size} />,
         }}
       />
@@ -41,6 +57,7 @@ export default function DoctorTabsLayout() {
         name="messages"
         options={{
           title: 'Messages',
+          headerLeft: () => <HomeBackButton />,
           tabBarButton: (props) => (
             <MessagesTabButton
               onPress={() => props.onPress?.(undefined as never)}
