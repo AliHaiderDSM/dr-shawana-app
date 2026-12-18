@@ -14,6 +14,7 @@ import type {
   DoctorProfile,
   DoctorTag,
   DoctorTagDetail,
+  EducationalResourceValues,
   PatientFile,
   PlanOptions,
   SendDoctorMessageInput,
@@ -117,6 +118,18 @@ export const doctorApi = baseApi.injectEndpoints({
         url: `/doctor/consultations/${encodeURIComponent(consultationId)}/remarks`,
         method: 'PUT',
         body: { remarks },
+      }),
+      invalidatesTags: (_r, error, { patientId }) =>
+        error ? [] : [{ type: 'DoctorPatient', id: patientId }],
+    }),
+    saveDoctorEducationalResources: build.mutation<
+      void,
+      { consultationId: string; patientId: string; values: EducationalResourceValues }
+    >({
+      query: ({ consultationId, values }) => ({
+        url: `/doctor/consultations/${encodeURIComponent(consultationId)}/educational-resources`,
+        method: 'PUT',
+        body: values,
       }),
       invalidatesTags: (_r, error, { patientId }) =>
         error ? [] : [{ type: 'DoctorPatient', id: patientId }],
@@ -258,6 +271,7 @@ export const {
   useOpenDoctorChatMutation,
   useLazyGetDoctorRecordUrlQuery,
   useSaveDoctorRemarksMutation,
+  useSaveDoctorEducationalResourcesMutation,
   useAddDoctorTreatmentPlanMutation,
   useUpdateDoctorTreatmentPlanMutation,
   useGetDoctorPlanOptionsQuery,
@@ -290,3 +304,4 @@ export const doctorChatArrived = (conversationId?: string) =>
   ]);
 
 export type * from './types';
+export { EDUCATIONAL_RESOURCE_FIELDS } from './types';

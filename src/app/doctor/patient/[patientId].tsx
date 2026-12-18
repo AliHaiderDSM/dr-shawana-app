@@ -10,6 +10,7 @@ import {
   FileText,
   FlaskConical,
   FolderHeart,
+  GraduationCap,
   MessageCircle,
   NotebookPen,
   Pencil,
@@ -43,13 +44,18 @@ import { groupRecords, type RecordUploader } from '@/lib/record-groups';
 import { htmlToMarkup } from '@/lib/rich-text';
 import { colors, icon, radius, shadow, space, touch } from '@/theme/tokens';
 import {
+  EDUCATIONAL_RESOURCE_FIELDS,
   type BloodWork,
+  type EducationalResourceKey,
+  type EducationalResourceValues,
   type PlanItem,
   type PatientFile,
+  type YesNo,
   useGetDoctorPatientFileQuery,
   useGetDoctorPatientTagsQuery,
   useLazyGetDoctorRecordUrlQuery,
   useOpenDoctorChatMutation,
+  useSaveDoctorEducationalResourcesMutation,
 } from '@/redux/features/doctor';
 
 type Tab = 'visits' | 'records' | 'tags';
@@ -456,6 +462,115 @@ function PlanOfTreatment({ file }: { file: PatientFile }) {
           </View>
         );
       })}
+      <EducationalResources file={file} />
+    </View>
+  );
+}
+
+function YesNoToggle({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: YesNo;
+  disabled: boolean;
+  onChange: (next: 'yes' | 'no') => void;
+}) {
+  return (
+    <View style={styles.yesNo}>
+      {(['yes', 'no'] as const).map((option) => {
+        const active = value === option;
+        return (
+          <Pressable
+            key={option}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active, disabled }}
+            accessibilityLabel={option === 'yes' ? 'Yes' : 'No'}
+            disabled={disabled}
+            onPress={() => onChange(option)}
+            style={[styles.yesNoButton, active && styles.yesNoActive, disabled && styles.yesNoDisabled]}
+          >
+            <AppText
+              variant="label"
+              weight="semibold"
+              style={{ color: active ? colors.textInverse : colors.textMuted }}
+            >
+              {option === 'yes' ? 'Yes' : 'No'}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function EducationalResources({ file }: { file: PatientFile }) {
+  const resource = file.educationalResources ?? null;
+  const [save, saveState] = useSaveDoctorEducationalResourcesMutation();
+  const saving = saveState.isLoading;
+  const [values, setValues] = useState<EducationalResourceValues>(
+    () =>
+      resource?.values ??
+      (Object.fromEntries(
+        EDUCATIONAL_RESOURCE_FIELDS.map((f) => [f.key, null]),
+      ) as EducationalResourceValues),
+  );
+  const [expanded, setExpanded] = useState(false);
+
+  const set = async (key: EducationalResourceKey, next: 'yes' | 'no') => {
+    if (!resource) return;
+    const updated = { ...values, [key]: values[key] === next ? null : next };
+    setValues(updated);
+    try {
+      await save({
+        consultationId: resource.consultationId,
+        patientId: file.patient.id,
+        values: updated,
+      }).unwrap();
+    } catch (error) {
+      setValues(values);
+      Alert.alert('Could not save', errorMessage(error));
+    }
+  };
+
+  return (
+    <View style={[styles.planSection, styles.planPanel]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel="Educational resources"
+        onPress={() => setExpanded((v) => !v)}
+        hitSlop={6}
+        style={styles.sectionTitle}
+      >
+        <GraduationCap size={icon.md} color={colors.primary} />
+        <AppText weight="semibold" accessibilityRole="header" style={styles.flex}>
+          Educational resources
+        </AppText>
+        {saving ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+        {expanded ? (
+          <ChevronUp size={icon.sm} color={colors.textMuted} />
+        ) : (
+          <ChevronDown size={icon.sm} color={colors.textMuted} />
+        )}
+      </Pressable>
+      {!expanded ? null : !resource ? (
+        <AppText variant="label" tone="muted" style={styles.planEmpty}>
+          Available once a consultation is open for this patient. Open the visit first, then set these here.
+        </AppText>
+      ) : (
+        <View style={styles.eduBody}>
+          <AppText variant="caption" tone="muted">
+            Saved to visit #{appointmentNumber(resource)} · {formatDate(resource.date)}
+          </AppText>
+          {EDUCATIONAL_RESOURCE_FIELDS.map((f) => (
+            <View key={f.key} style={styles.eduRow}>
+              <AppText style={styles.flex}>{f.label}</AppText>
+              <YesNoToggle value={values[f.key]} disabled={saving} onChange={(next) => void set(f.key, next)} />
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -968,6 +1083,25 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   planEmpty: { paddingLeft: space.xl },
+  eduBody: { gap: space.sm, marginTop: space.xs },
+  eduRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  yesNo: {
+    flexDirection: 'row',
+    gap: space.xxs,
+    padding: 2,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
+  },
+  yesNoButton: {
+    minWidth: 48,
+    paddingVertical: space.xs,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  yesNoActive: { backgroundColor: colors.primary },
+  yesNoDisabled: { opacity: 0.6 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   branchRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   source: { gap: space.xxs },

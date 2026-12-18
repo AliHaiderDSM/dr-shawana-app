@@ -190,6 +190,30 @@ export interface PatientFile {
   plans?: PatientFilePlan[];
   records: PatientFileRecord[];
   bloodWork?: BloodWork;
+  educationalResources?: EducationalResources | null;
+}
+
+export type YesNo = 'yes' | 'no' | null;
+
+export const EDUCATIONAL_RESOURCE_FIELDS = [
+  { key: 'glpDietPlan', label: 'GLP diet plan' },
+  { key: 'generalDietPlan', label: 'General diet plan' },
+  { key: 'liverDetox', label: 'Liver detox' },
+  { key: 'skinCareRoutine', label: 'Skin care routine' },
+  { key: 'hairCareRoutine', label: 'Hair care routine' },
+  { key: 'pcos', label: 'PCOS' },
+] as const;
+
+export type EducationalResourceKey = (typeof EDUCATIONAL_RESOURCE_FIELDS)[number]['key'];
+
+export type EducationalResourceValues = Record<EducationalResourceKey, YesNo>;
+
+export interface EducationalResources {
+  consultationId: string;
+  date: string;
+  appointmentNo: number;
+  repeatNo?: number | null;
+  values: EducationalResourceValues;
 }
 
 export type BloodTest =
