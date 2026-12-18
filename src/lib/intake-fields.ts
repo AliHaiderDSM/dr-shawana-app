@@ -105,7 +105,14 @@ export const INTAKE_PARTS: IntakePart[] = [
         when: (v) => partnered(v) && v.hasKids === 'yes',
       },
       { kind: 'text', key: 'education', label: 'Education' },
-      { kind: 'text', key: 'occupation', label: 'Occupation' },
+      { kind: 'text', key: 'occupation', label: 'Occupation', required: true },
+      {
+        kind: 'text',
+        key: 'husbandOccupation',
+        label: "Husband's occupation",
+        required: true,
+        when: partnered,
+      },
     ],
   },
   {
