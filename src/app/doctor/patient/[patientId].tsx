@@ -263,9 +263,6 @@ function Prescriptions({ file }: { file: PatientFile }) {
     <>
       {file.prescriptions.map((p, index) => {
         const expanded = open === p.id;
-        const remark = p.consultationId
-          ? file.remarks.find((r) => r.consultationId === p.consultationId)
-          : undefined;
         return (
           <Entry key={p.id} date={p.date} last={index === file.prescriptions.length - 1}>
             <Pressable
@@ -305,14 +302,6 @@ function Prescriptions({ file }: { file: PatientFile }) {
                 </AppText>
               ) : null}
               <FollowupChangeNote change={p.followupChange} />
-              {!expanded && remark?.remarks ? (
-                <View style={styles.remarkTag}>
-                  <ClipboardList size={12} color={colors.primary} />
-                  <AppText variant="caption" tone="primary" weight="semibold">
-                    Clinical remarks added
-                  </AppText>
-                </View>
-              ) : null}
             </Pressable>
             {expanded ? (
               <View style={styles.items}>
@@ -334,41 +323,6 @@ function Prescriptions({ file }: { file: PatientFile }) {
                         </AppText>
                         {formatDate(p.followupDate)}
                       </AppText>
-                    ) : null}
-                  </View>
-                ) : null}
-                {remark ? (
-                  <View style={styles.remarkBox}>
-                    <View style={styles.between}>
-                      <AppText variant="caption" weight="semibold" tone="muted">
-                        CLINICAL REMARKS
-                      </AppText>
-                      {remark.editable && remark.remarks ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel="Edit clinical remarks"
-                          hitSlop={8}
-                          onPress={() => openRemarks(remark.consultationId, file.patient.id)}
-                          style={styles.pencil}
-                        >
-                          <Pencil size={icon.sm} color={colors.primary} />
-                        </Pressable>
-                      ) : null}
-                    </View>
-                    {remark.remarks ? (
-                      <RichTextView html={remark.remarks} />
-                    ) : (
-                      <AppText variant="label" tone="muted">
-                        No clinical remarks for this visit yet.
-                      </AppText>
-                    )}
-                    {remark.editable && !remark.remarks ? (
-                      <Button
-                        label="Write clinical remarks"
-                        icon={Pencil}
-                        variant="secondary"
-                        onPress={() => openRemarks(remark.consultationId, file.patient.id)}
-                      />
                     ) : null}
                   </View>
                 ) : null}
@@ -1142,15 +1096,6 @@ const styles = StyleSheet.create({
   filePressed: { opacity: 0.8 },
   records: { gap: space.lg },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
-  remarkTag: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  remarkBox: {
-    gap: space.xs,
-    padding: space.sm,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
   pencil: { padding: space.xs, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
   addButton: {
     flexDirection: 'row',
