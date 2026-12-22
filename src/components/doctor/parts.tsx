@@ -66,11 +66,15 @@ export function UnreadBadge({ count }: { count: number }) {
 
 export function RowCard({
   onPress,
+  onLongPress,
+  longPressHint,
   label,
   children,
   right,
 }: {
   onPress?: () => void;
+  onLongPress?: () => void;
+  longPressHint?: string;
   label: string;
   children: ReactNode;
   right?: ReactNode;
@@ -79,7 +83,14 @@ export function RowCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={longPressHint}
+      accessibilityActions={onLongPress ? [{ name: 'longpress', label: longPressHint }] : undefined}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'longpress') onLongPress?.();
+      }}
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={400}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       {children}
@@ -158,6 +169,7 @@ export function ChatRow({
   unread,
   tags,
   onPress,
+  onLongPress,
 }: {
   name: string;
   lastMessage: string | null;
@@ -165,11 +177,14 @@ export function ChatRow({
   unread: number;
   tags?: { name: string; color: string }[];
   onPress: () => void;
+  onLongPress?: () => void;
 }) {
   return (
     <RowCard
       label={`${name}${unread ? `, ${unread} new` : ''}`}
       onPress={onPress}
+      onLongPress={onLongPress}
+      longPressHint={onLongPress ? 'Long press to delete the chat' : undefined}
       right={<UnreadBadge count={unread} />}
     >
       <Initials text={name.trim().slice(0, 1).toUpperCase() || 'P'} tone="soft" />

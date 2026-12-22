@@ -91,12 +91,19 @@ export interface PatientFileAppointment {
   mine: boolean;
 }
 
+export interface FollowupChange {
+  via: 'dashboard' | 'app';
+  at: string;
+  by: string | null;
+}
+
 export interface PatientFilePrescription {
   id: string;
   prescriptionNo: number;
   date: string;
   diagnosis: string;
   followupDate: string | null;
+  followupChange?: FollowupChange | null;
   planTreatment: string | null;
   notes: PrescriptionNotes | null;
   consultationId?: string | null;

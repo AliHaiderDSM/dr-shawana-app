@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
   Building2,
+  CalendarClock,
   CalendarDays,
   ChevronDown,
   ChevronUp,
@@ -11,6 +12,7 @@ import {
   FlaskConical,
   FolderHeart,
   GraduationCap,
+  Monitor,
   MessageCircle,
   NotebookPen,
   Pencil,
@@ -18,6 +20,7 @@ import {
   Plus,
   Ruler,
   Scale,
+  Smartphone,
   Stethoscope,
   Tags,
 } from 'lucide-react-native';
@@ -33,12 +36,13 @@ import { DOCUMENT_TYPE_LABELS } from '@/lib/document-types';
 import { groupHowToUse } from '@/lib/prescription-blocks';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
+import { DatePickerModal } from '@/components/ui/date-picker-modal';
 import { RichTextView } from '@/components/ui/rich-text-view';
 import { Screen } from '@/components/ui/screen';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useRefresh } from '@/hooks/use-refresh';
 import { errorMessage } from '@/lib/errors';
-import { appointmentNumber, formatDate, formatDay, initials } from '@/lib/format';
+import { appointmentNumber, formatDate, formatDateTime, formatDay, initials } from '@/lib/format';
 import { canPreview, useDocumentViewer } from '@/components/document-viewer';
 import { groupRecords, type RecordUploader } from '@/lib/record-groups';
 import { htmlToMarkup } from '@/lib/rich-text';
@@ -46,6 +50,7 @@ import { colors, icon, radius, shadow, space, touch } from '@/theme/tokens';
 import {
   EDUCATIONAL_RESOURCE_FIELDS,
   type BloodWork,
+  type FollowupChange,
   type EducationalResourceKey,
   type EducationalResourceValues,
   type PlanItem,
@@ -56,6 +61,7 @@ import {
   useLazyGetDoctorRecordUrlQuery,
   useOpenDoctorChatMutation,
   useSaveDoctorEducationalResourcesMutation,
+  useSaveDoctorFollowUpMutation,
 } from '@/redux/features/doctor';
 
 type Tab = 'visits' | 'records' | 'tags';
@@ -298,6 +304,7 @@ function Prescriptions({ file }: { file: PatientFile }) {
                   Follow up {formatDate(p.followupDate)}
                 </AppText>
               ) : null}
+              <FollowupChangeNote change={p.followupChange} />
               {!expanded && remark?.remarks ? (
                 <View style={styles.remarkTag}>
                   <ClipboardList size={12} color={colors.primary} />
@@ -380,6 +387,91 @@ const EMPTY_PLAN_TEXT: Record<PlanFocus, string> = {
   blood_work: 'No blood tests added yet.',
 };
 
+function FollowupChangeNote({ change }: { change: FollowupChange | null | undefined }) {
+  if (!change) return null;
+  const fromApp = change.via === 'app';
+  const Icon = fromApp ? Smartphone : Monitor;
+  return (
+    <View style={styles.sourceItem}>
+      <Icon size={icon.sm} color={colors.textMuted} />
+      <AppText variant="caption" tone="muted" style={styles.flex}>
+        {[fromApp ? 'Changed in the app' : 'Changed on the dashboard', change.by, formatDateTime(change.at)]
+          .filter(Boolean)
+          .join(' · ')}
+      </AppText>
+    </View>
+  );
+}
+
+function FollowUpDate({ file }: { file: PatientFile }) {
+  const latest = file.prescriptions[0];
+  const [picking, setPicking] = useState(false);
+  const [save, saveState] = useSaveDoctorFollowUpMutation();
+  if (!latest) return null;
+
+  const change = async (followupDate: string) => {
+    try {
+      await save({ prescriptionId: latest.id, patientId: file.patient.id, followupDate }).unwrap();
+      setPicking(false);
+    } catch (error) {
+      Alert.alert('Not saved', errorMessage(error));
+    }
+  };
+
+  return (
+    <View style={[styles.planSection, styles.planPanel]}>
+      <View style={styles.between}>
+        <View style={styles.sectionTitle}>
+          <CalendarClock size={icon.md} color={colors.primary} />
+          <AppText weight="semibold" accessibilityRole="header">
+            Follow up date
+          </AppText>
+        </View>
+        {latest.editable ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change follow up date"
+            onPress={() => setPicking(true)}
+            hitSlop={6}
+            style={({ pressed }) => [styles.addButton, pressed && styles.addPressed]}
+          >
+            <Pencil size={icon.sm} color={colors.textInverse} />
+            <AppText variant="label" weight="semibold" style={styles.heroText}>
+              Change
+            </AppText>
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={styles.followBody}>
+        <AppText variant="subheading" tone={latest.followupDate ? undefined : 'muted'}>
+          {latest.followupDate ? formatDate(latest.followupDate) : 'Not set'}
+        </AppText>
+        <AppText variant="caption" tone="muted">
+          From prescription #{latest.prescriptionNo} · {formatDate(latest.date)}
+        </AppText>
+        <Source verb="Prescribed by" doctor={latest.doctor} branch={latest.branch} />
+        <FollowupChangeNote change={latest.followupChange} />
+        {latest.editable ? null : (
+          <AppText variant="caption" tone="muted">
+            Only the doctor who wrote this prescription can change it.
+          </AppText>
+        )}
+      </View>
+      {picking ? (
+        <DatePickerModal
+          visible
+          title="Change follow up date"
+          value={latest.followupDate ?? latest.date}
+          min={latest.date}
+          saving={saveState.isLoading}
+          onSave={(date) => void change(date)}
+          onClose={() => setPicking(false)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 function PlanOfTreatment({ file }: { file: PatientFile }) {
   const [open, setOpen] = useState<PlanFocus[]>(['plan']);
   const toggle = (focus: PlanFocus) =>
@@ -388,6 +480,7 @@ function PlanOfTreatment({ file }: { file: PatientFile }) {
     );
   return (
     <View style={styles.planSections}>
+      <FollowUpDate file={file} />
       {planSections(file).map((section) => {
         const Icon = section.icon;
         const expanded = open.includes(section.focus);
@@ -566,7 +659,11 @@ function EducationalResources({ file }: { file: PatientFile }) {
           {EDUCATIONAL_RESOURCE_FIELDS.map((f) => (
             <View key={f.key} style={styles.eduRow}>
               <AppText style={styles.flex}>{f.label}</AppText>
-              <YesNoToggle value={values[f.key]} disabled={saving} onChange={(next) => void set(f.key, next)} />
+              <YesNoToggle
+                value={values[f.key]}
+                disabled={saving}
+                onChange={(next) => void set(f.key, next)}
+              />
             </View>
           ))}
         </View>
@@ -1083,6 +1180,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   planEmpty: { paddingLeft: space.xl },
+  followBody: { gap: space.xxs, paddingLeft: space.xl },
   eduBody: { gap: space.sm, marginTop: space.xs },
   eduRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   yesNo: {

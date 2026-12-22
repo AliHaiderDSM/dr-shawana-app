@@ -143,6 +143,18 @@ export const doctorApi = baseApi.injectEndpoints({
       invalidatesTags: (_r, error, { patientId }) =>
         error ? [] : [{ type: 'DoctorPatient', id: patientId }],
     }),
+    saveDoctorFollowUp: build.mutation<
+      void,
+      { prescriptionId: string; patientId: string; followupDate: string }
+    >({
+      query: ({ prescriptionId, followupDate }) => ({
+        url: `/doctor/prescriptions/${encodeURIComponent(prescriptionId)}/follow-up`,
+        method: 'PUT',
+        body: { followupDate },
+      }),
+      invalidatesTags: (_r, error, { patientId }) =>
+        error ? [] : [{ type: 'DoctorPatient', id: patientId }],
+    }),
     getDoctorPlanOptions: build.query<PlanOptions, void>({
       query: () => '/doctor/plan-options',
       transformResponse: unwrapData<PlanOptions>,
@@ -164,8 +176,7 @@ export const doctorApi = baseApi.injectEndpoints({
         method: 'PATCH',
         body,
       }),
-      invalidatesTags: (_r, error) =>
-        error ? [] : [{ type: 'DoctorTag' }, { type: 'DoctorPatient' }],
+      invalidatesTags: (_r, error) => (error ? [] : [{ type: 'DoctorTag' }, { type: 'DoctorPatient' }]),
     }),
     getDoctorPatientTags: build.query<DoctorPatientTag[], string>({
       query: (patientId) => `/doctor/patients/${encodeURIComponent(patientId)}/tags`,
@@ -249,6 +260,17 @@ export const doctorApi = baseApi.injectEndpoints({
               { type: 'DoctorPatient', id: LIST },
             ],
     }),
+    deleteDoctorChat: build.mutation<void, string>({
+      query: (conversationId) => ({ url: threadPath(conversationId), method: 'DELETE' }),
+      invalidatesTags: (_r, error, conversationId) =>
+        error
+          ? []
+          : [
+              { type: 'DoctorThread', id: conversationId },
+              { type: 'DoctorHome', id: LIST },
+              { type: 'DoctorPatient', id: LIST },
+            ],
+    }),
     getDoctorChatFileUrl: build.query<SignedUrl, { conversationId: string; messageId: string }>({
       query: ({ conversationId, messageId }) =>
         `${threadPath(conversationId)}/messages/${encodeURIComponent(messageId)}/file`,
@@ -275,6 +297,8 @@ export const {
   useAddDoctorTreatmentPlanMutation,
   useUpdateDoctorTreatmentPlanMutation,
   useGetDoctorPlanOptionsQuery,
+  useSaveDoctorFollowUpMutation,
+  useDeleteDoctorChatMutation,
   useGetDoctorTagsQuery,
   useGetDoctorTagQuery,
   useUpdateDoctorTagMutation,
