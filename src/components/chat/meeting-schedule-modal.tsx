@@ -1,0 +1,246 @@
+import { type ReactNode, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AppText } from '@/components/ui/app-text';
+import { formatTime } from '@/lib/format';
+import type { MeetingTimeInput } from '@/redux/features/chat';
+import { colors, radius, space, touch } from '@/theme/tokens';
+
+const DAYS_AHEAD = 30;
+const DURATIONS = [15, 30, 45, 60];
+const MINUTES = [0, 15, 30, 45];
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+function dayLabel(day: Date, index: number) {
+  if (index === 0) return 'Today';
+  if (index === 1) return 'Tomorrow';
+  return `${WEEKDAYS[day.getDay()]} ${day.getDate()} ${MONTHS[day.getMonth()]}`;
+}
+
+function initialChoice(startsAt?: string) {
+  const base = startsAt ? new Date(startsAt) : new Date(Date.now() + 60 * 60_000);
+  const minute = startsAt ? base.getMinutes() - (base.getMinutes() % 15) : 0;
+  const today = startOfDay(new Date()).getTime();
+  const offset = Math.round((startOfDay(base).getTime() - today) / 86_400_000);
+  return { dayIndex: Math.min(Math.max(offset, 0), DAYS_AHEAD - 1), hour: base.getHours(), minute };
+}
+
+function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.chip, selected && styles.chipOn]}
+    >
+      <AppText variant="label" weight="semibold" style={selected ? styles.chipTextOn : undefined}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+function Row({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <AppText variant="caption" weight="bold" tone="muted" style={styles.sectionTitle}>
+        {title}
+      </AppText>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+export function MeetingScheduleModal({
+  visible,
+  title,
+  saveLabel,
+  initial,
+  saving,
+  onSave,
+  onClose,
+}: {
+  visible: boolean;
+  title: string;
+  saveLabel: string;
+  initial?: { startsAt: string; durationMinutes: number };
+  saving: boolean;
+  onSave: (input: MeetingTimeInput) => void;
+  onClose: () => void;
+}) {
+  const [choice, setChoice] = useState(() => initialChoice(initial?.startsAt));
+  const [duration, setDuration] = useState(initial?.durationMinutes ?? 30);
+  const [openedAt] = useState(() => Date.now());
+  const today = startOfDay(new Date(openedAt));
+  const days = Array.from(
+    { length: DAYS_AHEAD },
+    (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i),
+  );
+  const day = days[choice.dayIndex] ?? today;
+  const startsAt = new Date(day.getFullYear(), day.getMonth(), day.getDate(), choice.hour, choice.minute);
+  const endsAt = new Date(startsAt.getTime() + duration * 60_000);
+  const past = startsAt.getTime() < openedAt;
+  const clock = (d: Date) => formatTime(`${d.getHours()}:${d.getMinutes()}`);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={saving ? undefined : onClose}
+    >
+      <View style={styles.backdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          accessibilityLabel="Close"
+          onPress={saving ? undefined : onClose}
+        />
+        <View style={styles.card} accessibilityViewIsModal>
+          <AppText variant="subheading" center>
+            {title}
+          </AppText>
+          <Row title="DAY">
+            {days.map((d, i) => (
+              <Chip
+                key={d.toISOString()}
+                label={dayLabel(d, i)}
+                selected={i === choice.dayIndex}
+                onPress={() => setChoice((c) => ({ ...c, dayIndex: i }))}
+              />
+            ))}
+          </Row>
+          <Row title="HOUR">
+            {HOURS.map((h) => (
+              <Chip
+                key={h}
+                label={formatTime(`${h}:00`).replace(':00', '')}
+                selected={h === choice.hour}
+                onPress={() => setChoice((c) => ({ ...c, hour: h }))}
+              />
+            ))}
+          </Row>
+          <Row title="MINUTES">
+            {MINUTES.map((m) => (
+              <Chip
+                key={m}
+                label={`:${String(m).padStart(2, '0')}`}
+                selected={m === choice.minute}
+                onPress={() => setChoice((c) => ({ ...c, minute: m }))}
+              />
+            ))}
+          </Row>
+          <Row title="LENGTH">
+            {DURATIONS.map((m) => (
+              <Chip key={m} label={`${m} min`} selected={m === duration} onPress={() => setDuration(m)} />
+            ))}
+          </Row>
+          <View style={[styles.summary, past && styles.summaryError]}>
+            <AppText weight="semibold" center>
+              {dayLabel(day, choice.dayIndex)} · {clock(startsAt)} – {clock(endsAt)}
+            </AppText>
+            <AppText
+              variant="caption"
+              tone={past ? undefined : 'muted'}
+              center
+              style={past && styles.errorText}
+            >
+              {past
+                ? 'This time has passed. Choose a later time.'
+                : 'Your phone time. The patient sees it in their own time.'}
+            </AppText>
+          </View>
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+              disabled={saving}
+              onPress={onClose}
+              style={({ pressed }) => [styles.button, styles.cancel, pressed && styles.cancelPressed]}
+            >
+              <AppText weight="semibold" tone="primary">
+                Cancel
+              </AppText>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={saveLabel}
+              accessibilityState={{ busy: saving, disabled: past }}
+              disabled={saving || past}
+              onPress={() => onSave({ startsAt: startsAt.toISOString(), durationMinutes: duration })}
+              style={({ pressed }) => [styles.button, styles.save, (pressed || past) && styles.savePressed]}
+            >
+              {saving ? (
+                <ActivityIndicator color={colors.textInverse} />
+              ) : (
+                <AppText weight="semibold" style={styles.saveText}>
+                  {saveLabel}
+                </AppText>
+              )}
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: space.lg,
+    backgroundColor: colors.overlay,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 420,
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
+  section: { gap: space.xs },
+  sectionTitle: { letterSpacing: 0.6 },
+  chips: { gap: space.xs, paddingRight: space.sm },
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipTextOn: { color: colors.textInverse },
+  summary: {
+    gap: space.xxs,
+    padding: space.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+  },
+  summaryError: { backgroundColor: colors.dangerSoft },
+  errorText: { color: colors.danger },
+  actions: { flexDirection: 'row', gap: space.sm },
+  button: {
+    flex: 1,
+    minHeight: touch.minHeight,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancel: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  cancelPressed: { backgroundColor: colors.surfaceMuted },
+  save: { backgroundColor: colors.primary },
+  savePressed: { opacity: 0.6 },
+  saveText: { color: colors.textInverse },
+});

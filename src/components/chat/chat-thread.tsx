@@ -10,12 +10,24 @@ import {
   NotebookPen,
   Send,
   Trash2,
+  Video,
   X,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Image,
+  Linking,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { canPreview, useDocumentViewer } from '@/components/document-viewer';
+import { MeetingCard } from '@/components/chat/meeting-card';
 import { SwipeToReply } from '@/components/chat/swipe-to-reply';
 import { VoiceNote } from '@/components/chat/voice-note';
 import { ErrorState, SkeletonBlock } from '@/components/feedback/states';
@@ -64,6 +76,9 @@ export interface ChatThreadProps {
   emptyText: string;
   onOpenPlan?: (planId: string) => void;
   onOpenRecords?: () => void;
+  joinMeeting?: (meetingId: string) => Promise<string>;
+  onManageMeeting?: (message: ChatMessage) => void;
+  onScheduleMeeting?: () => void;
 }
 
 const clock = (iso: string) => {
@@ -137,6 +152,9 @@ function Bubble({
   onReply,
   onOpenPlan,
   onOpenRecords,
+  joining,
+  onJoinMeeting,
+  onManageMeeting,
   me,
   otherLabel,
 }: {
@@ -148,11 +166,15 @@ function Bubble({
   onReply: (m: ChatMessage) => void;
   onOpenPlan?: (planId: string) => void;
   onOpenRecords?: () => void;
+  joining: boolean;
+  onJoinMeeting: (meetingId: string) => void;
+  onManageMeeting?: (message: ChatMessage) => void;
   me: ChatSide;
   otherLabel: string;
 }) {
   const mine = message.sender === me;
   const isRecordUpload = message.kind === 'record_upload';
+  const meeting = message.kind === 'meeting' ? (message.meeting ?? null) : null;
   const voice = message.file?.type.startsWith('audio/') ?? false;
   const isImage = message.file?.type.startsWith('image/') ?? false;
   const FileIcon = isImage ? FileImage : FileText;
@@ -181,7 +203,11 @@ function Bubble({
       <SwipeToReply onReply={() => onReply(message)} fromRight={mine}>
         <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
           <View
-            style={[styles.bubble, mine ? styles.mine : styles.theirs, isRecordUpload && styles.noticeBubble]}
+            style={[
+              styles.bubble,
+              mine ? styles.mine : styles.theirs,
+              (isRecordUpload || meeting) && styles.noticeBubble,
+            ]}
             accessible
             accessibilityLabel={`${mine ? 'You' : otherLabel}: ${message.body ?? (voice ? 'Voice message' : (message.file?.name ?? ''))}, ${clock(message.createdAt)}`}
           >
@@ -217,7 +243,14 @@ function Bubble({
                 </AppText>
               </Pressable>
             ) : null}
-            {isRecordUpload ? (
+            {meeting ? (
+              <MeetingCard
+                meeting={meeting}
+                joining={joining}
+                onJoin={() => onJoinMeeting(meeting.id)}
+                onManage={onManageMeeting ? () => onManageMeeting(message) : undefined}
+              />
+            ) : isRecordUpload ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${message.body ?? 'Uploaded medical records'}. Open medical records`}
@@ -272,7 +305,7 @@ function Bubble({
             ) : null}
             <AppText
               variant="caption"
-              style={[styles.time, { color: mine ? colors.textInverseMuted : colors.textMuted }]}
+              style={[styles.time, { color: mine && !meeting ? colors.textInverseMuted : colors.textMuted }]}
             >
               {clock(message.createdAt)}
             </AppText>
@@ -301,6 +334,9 @@ export function ChatThread({
   emptyText,
   onOpenPlan,
   onOpenRecords,
+  joinMeeting,
+  onManageMeeting,
+  onScheduleMeeting,
 }: ChatThreadProps) {
   const { view } = useDocumentViewer();
   const [older, setOlder] = useState<ChatMessage[]>([]);
@@ -309,6 +345,7 @@ export function ChatThread({
   const [file, setFile] = useState<UploadableFile | null>(null);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [joiningId, setJoiningId] = useState<string | null>(null);
   const input = useRef<TextInput>(null);
   const { frame, inset } = useKeyboardInset();
   const voice = useVoiceRecorder();
@@ -389,6 +426,18 @@ export function ChatThread({
 
   const loadUrl = (message: ChatMessage) => fileUrl(message.id);
 
+  const join = async (meetingId: string) => {
+    if (!joinMeeting || joiningId) return;
+    setJoiningId(meetingId);
+    try {
+      await Linking.openURL(await joinMeeting(meetingId));
+    } catch (error) {
+      Alert.alert('Could not join the meeting', errorMessage(error));
+    } finally {
+      setJoiningId(null);
+    }
+  };
+
   const open = async (message: ChatMessage) => {
     if (openingId) return;
     setOpeningId(message.id);
@@ -423,6 +472,19 @@ export function ChatThread({
           headerStyle: { backgroundColor: colors.primary },
           headerTintColor: colors.textInverse,
           headerShadowVisible: false,
+          headerRight: onScheduleMeeting
+            ? () => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Schedule a video consultation"
+                  hitSlop={8}
+                  onPress={onScheduleMeeting}
+                  style={styles.headerAction}
+                >
+                  <Video size={icon.lg} color={colors.textInverse} />
+                </Pressable>
+              )
+            : undefined,
           headerTitle: () => (
             <Pressable
               accessibilityRole="button"
@@ -472,6 +534,9 @@ export function ChatThread({
                   otherLabel={otherLabel}
                   onOpenPlan={onOpenPlan}
                   onOpenRecords={onOpenRecords}
+                  joining={joiningId === item.meeting?.id}
+                  onJoinMeeting={(id) => void join(id)}
+                  onManageMeeting={onManageMeeting}
                   onReply={(m) => {
                     setReplyTo(m);
                     input.current?.focus();
@@ -656,6 +721,12 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1, minWidth: 0 },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: 260 },
+  headerAction: {
+    width: touch.iconButton,
+    height: touch.iconButton,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatar: {
     width: 36,
     height: 36,

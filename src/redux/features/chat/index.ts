@@ -7,6 +7,7 @@ import type {
   ChatMessage,
   ChatPage,
   ChatRealtime,
+  MeetingLink,
   PushTokenInput,
   SendChatMessageInput,
 } from './types';
@@ -74,6 +75,13 @@ export const chatApi = baseApi.injectEndpoints({
       transformResponse: unwrapData<ChatRealtime | null>,
       keepUnusedDataFor: 3600,
     }),
+    joinChatMeeting: build.mutation<MeetingLink, { doctorId: string; meetingId: string }>({
+      query: ({ doctorId, meetingId }) => ({
+        url: `${chatPath(doctorId)}/meetings/${encodeURIComponent(meetingId)}/join`,
+        method: 'POST',
+      }),
+      transformResponse: unwrapData<MeetingLink>,
+    }),
     savePushToken: build.mutation<void, PushTokenInput>({
       query: (body) => ({ url: '/patient/push-token', method: 'POST', body }),
     }),
@@ -115,6 +123,15 @@ export const {
   useGetChatRealtimeQuery,
   useLazyGetChatFileUrlQuery,
   useSendChatMessageMutation,
+  useJoinChatMeetingMutation,
   useSavePushTokenMutation,
 } = chatApi;
-export type { ChatDoctor, ChatMessage, ChatPage, SendChatMessageInput } from './types';
+export type {
+  ChatDoctor,
+  ChatMeeting,
+  ChatMessage,
+  ChatPage,
+  MeetingLink,
+  MeetingTimeInput,
+  SendChatMessageInput,
+} from './types';

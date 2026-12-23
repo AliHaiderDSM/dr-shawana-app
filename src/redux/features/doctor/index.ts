@@ -2,7 +2,14 @@ import type { SignedUrl } from '@/types/api';
 import { baseApi, unwrapData } from '../../api/baseApi';
 import { fileUpload } from '../../api/formData';
 import { LIST } from '../../api/tagTypes';
-import type { ChatPage, ChatMessage, ChatRealtime, PushTokenInput } from '../chat/types';
+import type {
+  ChatPage,
+  ChatMessage,
+  ChatRealtime,
+  MeetingLink,
+  MeetingTimeInput,
+  PushTokenInput,
+} from '../chat/types';
 import type { MedicineVisit } from '../intake/types';
 import type {
   AddPatientTagInput,
@@ -271,6 +278,60 @@ export const doctorApi = baseApi.injectEndpoints({
               { type: 'DoctorPatient', id: LIST },
             ],
     }),
+    scheduleDoctorMeeting: build.mutation<ChatMessage, MeetingTimeInput & { conversationId: string }>({
+      query: ({ conversationId, ...body }) => ({
+        url: `${threadPath(conversationId)}/meetings`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: unwrapData<ChatMessage>,
+      invalidatesTags: (_r, error, { conversationId }) =>
+        error
+          ? []
+          : [
+              { type: 'DoctorThread', id: conversationId },
+              { type: 'DoctorHome', id: LIST },
+            ],
+    }),
+    rescheduleDoctorMeeting: build.mutation<
+      ChatMessage,
+      MeetingTimeInput & { conversationId: string; meetingId: string }
+    >({
+      query: ({ conversationId, meetingId, ...body }) => ({
+        url: `${threadPath(conversationId)}/meetings/${encodeURIComponent(meetingId)}`,
+        method: 'PUT',
+        body,
+      }),
+      transformResponse: unwrapData<ChatMessage>,
+      invalidatesTags: (_r, error, { conversationId }) =>
+        error
+          ? []
+          : [
+              { type: 'DoctorThread', id: conversationId },
+              { type: 'DoctorHome', id: LIST },
+            ],
+    }),
+    cancelDoctorMeeting: build.mutation<ChatMessage, { conversationId: string; meetingId: string }>({
+      query: ({ conversationId, meetingId }) => ({
+        url: `${threadPath(conversationId)}/meetings/${encodeURIComponent(meetingId)}`,
+        method: 'DELETE',
+      }),
+      transformResponse: unwrapData<ChatMessage>,
+      invalidatesTags: (_r, error, { conversationId }) =>
+        error
+          ? []
+          : [
+              { type: 'DoctorThread', id: conversationId },
+              { type: 'DoctorHome', id: LIST },
+            ],
+    }),
+    joinDoctorMeeting: build.mutation<MeetingLink, { conversationId: string; meetingId: string }>({
+      query: ({ conversationId, meetingId }) => ({
+        url: `${threadPath(conversationId)}/meetings/${encodeURIComponent(meetingId)}/join`,
+        method: 'POST',
+      }),
+      transformResponse: unwrapData<MeetingLink>,
+    }),
     getDoctorChatFileUrl: build.query<SignedUrl, { conversationId: string; messageId: string }>({
       query: ({ conversationId, messageId }) =>
         `${threadPath(conversationId)}/messages/${encodeURIComponent(messageId)}/file`,
@@ -298,6 +359,10 @@ export const {
   useUpdateDoctorTreatmentPlanMutation,
   useGetDoctorPlanOptionsQuery,
   useSaveDoctorFollowUpMutation,
+  useScheduleDoctorMeetingMutation,
+  useRescheduleDoctorMeetingMutation,
+  useCancelDoctorMeetingMutation,
+  useJoinDoctorMeetingMutation,
   useDeleteDoctorChatMutation,
   useGetDoctorTagsQuery,
   useGetDoctorTagQuery,

@@ -8,6 +8,7 @@ import {
   useGetChatDoctorsQuery,
   useGetChatMessagesQuery,
   useLazyGetChatFileUrlQuery,
+  useJoinChatMeetingMutation,
   useLazyGetChatMessagesQuery,
   useSendChatMessageMutation,
 } from '@/redux/features/chat';
@@ -28,6 +29,7 @@ export default function ChatScreen() {
   const [loadOlder, olderState] = useLazyGetChatMessagesQuery();
   const [sendMessage, sendState] = useSendChatMessageMutation();
   const [getFileUrl] = useLazyGetChatFileUrlQuery();
+  const [joinMeeting] = useJoinChatMeetingMutation();
 
   const seenAt = latest.data ? (latest.data.items.at(-1)?.id ?? 'empty') : null;
   useEffect(() => {
@@ -57,6 +59,7 @@ export default function ChatScreen() {
       fileUrl={async (messageId) => (await getFileUrl({ doctorId, messageId }).unwrap()).url}
       hint="Messages go to your doctor only. Not for emergencies."
       onOpenPlan={(planId) => router.push({ pathname: '/treatment-plan', params: { planId } })}
+      joinMeeting={async (meetingId) => (await joinMeeting({ doctorId, meetingId }).unwrap()).url}
       emptyText="Write your first message. Your doctor replies here."
     />
   );

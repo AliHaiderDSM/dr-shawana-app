@@ -17,6 +17,27 @@ export interface ChatReplyTo {
   file: { name: string; type: string } | null;
 }
 
+export interface ChatMeeting {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  status: 'scheduled' | 'cancelled';
+  joinOpensAt: string;
+  joinClosesAt: string;
+}
+
+export interface MeetingLink {
+  url: string;
+  startsAt: string;
+  endsAt: string;
+  joinClosesAt: string;
+}
+
+export interface MeetingTimeInput {
+  startsAt: string;
+  durationMinutes: number;
+}
+
 export interface ChatMessage {
   id: string;
   sender: 'patient' | 'doctor';
@@ -24,7 +45,8 @@ export interface ChatMessage {
   file: { name: string; type: string; size: number; durationMs?: number | null } | null;
   replyTo?: ChatReplyTo | null;
   planId?: string | null;
-  kind?: 'record_upload' | null;
+  kind?: 'record_upload' | 'meeting' | null;
+  meeting?: ChatMeeting | null;
   createdAt: string;
 }
 
