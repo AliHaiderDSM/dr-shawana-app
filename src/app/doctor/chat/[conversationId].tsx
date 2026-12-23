@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import { ChatThread } from '@/components/chat/chat-thread';
 import { meetingState, meetingWhen } from '@/components/chat/meeting-card';
 import { MeetingScheduleModal } from '@/components/chat/meeting-schedule-modal';
@@ -55,14 +55,19 @@ export default function DoctorChatScreen() {
   const [joinMeeting] = useJoinDoctorMeetingMutation();
   const [scheduling, setScheduling] = useState<Scheduling>(null);
 
-  const saveMeeting = async (input: MeetingTimeInput) => {
+  const saveMeeting = async (input: MeetingTimeInput, startNow: boolean) => {
     const editing = scheduling?.meeting;
     try {
-      if (editing) await rescheduleMeeting({ conversationId, meetingId: editing.id, ...input }).unwrap();
-      else await scheduleMeeting({ conversationId, ...input }).unwrap();
+      const card = editing
+        ? await rescheduleMeeting({ conversationId, meetingId: editing.id, ...input }).unwrap()
+        : await scheduleMeeting({ conversationId, ...input }).unwrap();
       setScheduling(null);
+      if (startNow && card.meeting) {
+        const link = await joinMeeting({ conversationId, meetingId: card.meeting.id }).unwrap();
+        await Linking.openURL(link.url);
+      }
     } catch (error) {
-      Alert.alert(editing ? 'Time not changed' : 'Meeting not scheduled', errorMessage(error));
+      Alert.alert(editing ? 'Time not changed' : 'Meeting not started', errorMessage(error));
     }
   };
 
@@ -154,7 +159,7 @@ export default function DoctorChatScreen() {
               : undefined
           }
           saving={scheduleState.isLoading || rescheduleState.isLoading}
-          onSave={(input) => void saveMeeting(input)}
+          onSave={(input, startNow) => void saveMeeting(input, startNow)}
           onClose={() => setScheduling(null)}
         />
       ) : null}

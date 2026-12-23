@@ -71,9 +71,10 @@ export function MeetingScheduleModal({
   saveLabel: string;
   initial?: { startsAt: string; durationMinutes: number };
   saving: boolean;
-  onSave: (input: MeetingTimeInput) => void;
+  onSave: (input: MeetingTimeInput, startNow: boolean) => void;
   onClose: () => void;
 }) {
+  const [startNow, setStartNow] = useState(!initial);
   const [choice, setChoice] = useState(() => initialChoice(initial?.startsAt));
   const [duration, setDuration] = useState(initial?.durationMinutes ?? 30);
   const [openedAt] = useState(() => Date.now());
@@ -85,7 +86,8 @@ export function MeetingScheduleModal({
   const day = days[choice.dayIndex] ?? today;
   const startsAt = new Date(day.getFullYear(), day.getMonth(), day.getDate(), choice.hour, choice.minute);
   const endsAt = new Date(startsAt.getTime() + duration * 60_000);
-  const past = startsAt.getTime() < openedAt;
+  const past = !startNow && startsAt.getTime() < openedAt;
+  const nowEnds = new Date(openedAt + duration * 60_000);
   const clock = (d: Date) => formatTime(`${d.getHours()}:${d.getMinutes()}`);
 
   return (
@@ -106,36 +108,44 @@ export function MeetingScheduleModal({
           <AppText variant="subheading" center>
             {title}
           </AppText>
-          <Row title="DAY">
-            {days.map((d, i) => (
-              <Chip
-                key={d.toISOString()}
-                label={dayLabel(d, i)}
-                selected={i === choice.dayIndex}
-                onPress={() => setChoice((c) => ({ ...c, dayIndex: i }))}
-              />
-            ))}
-          </Row>
-          <Row title="HOUR">
-            {HOURS.map((h) => (
-              <Chip
-                key={h}
-                label={formatTime(`${h}:00`).replace(':00', '')}
-                selected={h === choice.hour}
-                onPress={() => setChoice((c) => ({ ...c, hour: h }))}
-              />
-            ))}
-          </Row>
-          <Row title="MINUTES">
-            {MINUTES.map((m) => (
-              <Chip
-                key={m}
-                label={`:${String(m).padStart(2, '0')}`}
-                selected={m === choice.minute}
-                onPress={() => setChoice((c) => ({ ...c, minute: m }))}
-              />
-            ))}
-          </Row>
+          <View style={styles.modes}>
+            <Chip label="Start now" selected={startNow} onPress={() => setStartNow(true)} />
+            <Chip label="Pick a time" selected={!startNow} onPress={() => setStartNow(false)} />
+          </View>
+          {startNow ? null : (
+            <>
+              <Row title="DAY">
+                {days.map((d, i) => (
+                  <Chip
+                    key={d.toISOString()}
+                    label={dayLabel(d, i)}
+                    selected={i === choice.dayIndex}
+                    onPress={() => setChoice((c) => ({ ...c, dayIndex: i }))}
+                  />
+                ))}
+              </Row>
+              <Row title="HOUR">
+                {HOURS.map((h) => (
+                  <Chip
+                    key={h}
+                    label={formatTime(`${h}:00`).replace(':00', '')}
+                    selected={h === choice.hour}
+                    onPress={() => setChoice((c) => ({ ...c, hour: h }))}
+                  />
+                ))}
+              </Row>
+              <Row title="MINUTES">
+                {MINUTES.map((m) => (
+                  <Chip
+                    key={m}
+                    label={`:${String(m).padStart(2, '0')}`}
+                    selected={m === choice.minute}
+                    onPress={() => setChoice((c) => ({ ...c, minute: m }))}
+                  />
+                ))}
+              </Row>
+            </>
+          )}
           <Row title="LENGTH">
             {DURATIONS.map((m) => (
               <Chip key={m} label={`${m} min`} selected={m === duration} onPress={() => setDuration(m)} />
@@ -143,7 +153,9 @@ export function MeetingScheduleModal({
           </Row>
           <View style={[styles.summary, past && styles.summaryError]}>
             <AppText weight="semibold" center>
-              {dayLabel(day, choice.dayIndex)} · {clock(startsAt)} – {clock(endsAt)}
+              {startNow
+                ? `Now · until about ${clock(nowEnds)}`
+                : `${dayLabel(day, choice.dayIndex)} · ${clock(startsAt)} – ${clock(endsAt)}`}
             </AppText>
             <AppText
               variant="caption"
@@ -153,7 +165,9 @@ export function MeetingScheduleModal({
             >
               {past
                 ? 'This time has passed. Choose a later time.'
-                : 'Your phone time. The patient sees it in their own time.'}
+                : startNow
+                  ? 'The patient is told right away and can join now.'
+                  : 'Your phone time. The patient sees it in their own time.'}
             </AppText>
           </View>
           <View style={styles.actions}>
@@ -170,17 +184,25 @@ export function MeetingScheduleModal({
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={saveLabel}
+              accessibilityLabel={startNow ? 'Start now' : saveLabel}
               accessibilityState={{ busy: saving, disabled: past }}
               disabled={saving || past}
-              onPress={() => onSave({ startsAt: startsAt.toISOString(), durationMinutes: duration })}
+              onPress={() =>
+                onSave(
+                  {
+                    startsAt: (startNow ? new Date() : startsAt).toISOString(),
+                    durationMinutes: duration,
+                  },
+                  startNow,
+                )
+              }
               style={({ pressed }) => [styles.button, styles.save, (pressed || past) && styles.savePressed]}
             >
               {saving ? (
                 <ActivityIndicator color={colors.textInverse} />
               ) : (
                 <AppText weight="semibold" style={styles.saveText}>
-                  {saveLabel}
+                  {startNow ? 'Start now' : saveLabel}
                 </AppText>
               )}
             </Pressable>
@@ -207,6 +229,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
   },
+  modes: { flexDirection: 'row', gap: space.xs, justifyContent: 'center' },
   section: { gap: space.xs },
   sectionTitle: { letterSpacing: 0.6 },
   chips: { gap: space.xs, paddingRight: space.sm },
