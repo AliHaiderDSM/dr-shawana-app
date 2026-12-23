@@ -23,9 +23,10 @@ import {
   Smartphone,
   Stethoscope,
   Tags,
+  Video,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { openChatWith } from '@/components/doctor/open-chat';
 import { Initials } from '@/components/doctor/parts';
 import { PatientTags } from '@/components/doctor/patient-tags';
@@ -58,6 +59,7 @@ import {
   type YesNo,
   useGetDoctorPatientFileQuery,
   useGetDoctorPatientTagsQuery,
+  useJoinAppointmentMeetingMutation,
   useLazyGetDoctorRecordUrlQuery,
   useOpenDoctorChatMutation,
   useSaveDoctorEducationalResourcesMutation,
@@ -818,11 +820,23 @@ export default function DoctorPatientFileScreen() {
     patientId = '',
     from,
     tab: tabParam,
+    meetingAppointmentId,
   } = useLocalSearchParams<{
     patientId: string;
     from?: string;
     tab?: string;
+    meetingAppointmentId?: string;
   }>();
+  const [joinMeeting, joinState] = useJoinAppointmentMeetingMutation();
+  const join = async () => {
+    if (!meetingAppointmentId) return;
+    try {
+      const link = await joinMeeting(meetingAppointmentId).unwrap();
+      await Linking.openURL(link.url);
+    } catch (error) {
+      Alert.alert('Could not join', errorMessage(error));
+    }
+  };
   const fromChat = from === 'chat';
   const file = useGetDoctorPatientFileQuery(patientId, { skip: !patientId, refetchOnMountOrArgChange: true });
   const patientTags = useGetDoctorPatientTagsQuery(patientId, { skip: !patientId });
@@ -876,7 +890,7 @@ export default function DoctorPatientFileScreen() {
           <View style={styles.heroTop}>
             <Initials text={initials(p.name)} size={56} />
             <View style={styles.flex}>
-              <AppText variant="heading" numberOfLines={2} style={styles.heroText}>
+              <AppText variant="subheading" numberOfLines={2} style={styles.heroText}>
                 {p.name}
               </AppText>
               <AppText variant="caption" style={styles.heroMuted}>
@@ -890,6 +904,24 @@ export default function DoctorPatientFileScreen() {
                   .join(' · ')}
               </AppText>
             </View>
+            {meetingAppointmentId ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Join meeting"
+                disabled={joinState.isLoading}
+                onPress={() => void join()}
+                style={({ pressed }) => [styles.joinButton, pressed && styles.ctaPressed]}
+              >
+                {joinState.isLoading ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Video size={icon.sm} color={colors.primary} />
+                )}
+                <AppText variant="caption" weight="semibold" style={styles.joinText}>
+                  Join
+                </AppText>
+              </Pressable>
+            ) : null}
           </View>
           {p.weightKg || p.heightCm ? (
             <View style={styles.vitals}>
@@ -1034,6 +1066,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   ctaPressed: { backgroundColor: colors.surfaceMuted },
+  joinButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.md,
+    minHeight: touch.minHeight,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  joinText: { color: colors.primary },
   tabs: { gap: space.sm, paddingVertical: space.xs },
   tab: {
     flexDirection: 'row',

@@ -332,6 +332,13 @@ export const doctorApi = baseApi.injectEndpoints({
       }),
       transformResponse: unwrapData<MeetingLink>,
     }),
+    joinAppointmentMeeting: build.mutation<MeetingLink, string>({
+      query: (appointmentId) => ({
+        url: `/branch/chats/appointments/${encodeURIComponent(appointmentId)}/join`,
+        method: 'POST',
+      }),
+      transformResponse: unwrapData<MeetingLink>,
+    }),
     getDoctorChatFileUrl: build.query<SignedUrl, { conversationId: string; messageId: string }>({
       query: ({ conversationId, messageId }) =>
         `${threadPath(conversationId)}/messages/${encodeURIComponent(messageId)}/file`,
@@ -363,6 +370,7 @@ export const {
   useRescheduleDoctorMeetingMutation,
   useCancelDoctorMeetingMutation,
   useJoinDoctorMeetingMutation,
+  useJoinAppointmentMeetingMutation,
   useDeleteDoctorChatMutation,
   useGetDoctorTagsQuery,
   useGetDoctorTagQuery,

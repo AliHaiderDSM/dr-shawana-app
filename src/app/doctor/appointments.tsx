@@ -3,7 +3,7 @@ import { CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ScheduleRow, today } from '@/components/doctor/parts';
+import { meetingParams, ScheduleRow, today } from '@/components/doctor/parts';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
 import { colors, contentMaxWidth, icon, radius, shadow, space, touch } from '@/theme/tokens';
@@ -238,7 +238,7 @@ export default function DoctorAppointmentsScreen() {
                 onPress={() =>
                   router.push({
                     pathname: '/doctor/patient/[patientId]',
-                    params: { patientId: a.patient.id },
+                    params: { patientId: a.patient.id, ...meetingParams(a) },
                   })
                 }
               />

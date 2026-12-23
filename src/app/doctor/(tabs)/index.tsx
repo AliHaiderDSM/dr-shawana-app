@@ -9,7 +9,7 @@ import {
   Tags,
 } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { ChatRow, ScheduleRow, scheduleDetail } from '@/components/doctor/parts';
+import { ChatRow, meetingParams, ScheduleRow, scheduleDetail } from '@/components/doctor/parts';
 import { CardSkeleton, EmptyState, ErrorState, SkeletonBlock } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
 import { SectionHeader } from '@/components/ui/bits';
@@ -162,7 +162,7 @@ export default function DoctorHomeScreen() {
                   onPress={() =>
                     router.push({
                       pathname: '/doctor/patient/[patientId]',
-                      params: { patientId: a.patient.id },
+                      params: { patientId: a.patient.id, ...meetingParams(a) },
                     })
                   }
                 />

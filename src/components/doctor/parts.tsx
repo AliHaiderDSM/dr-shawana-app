@@ -102,6 +102,9 @@ export function RowCard({
 const VISIT_LABEL: Record<string, string> = { new: 'New visit', followup: 'Follow up' };
 const MODE_LABEL: Record<string, string> = { physical: 'In clinic', online: 'Online' };
 
+export const meetingParams = (a: { id: string; mode: string; status: string }) =>
+  a.mode === 'online' && a.status !== 'cancelled' ? { meetingAppointmentId: a.id } : {};
+
 export const scheduleDetail = (a: {
   appointmentNo: number;
   repeatNo?: number | null;

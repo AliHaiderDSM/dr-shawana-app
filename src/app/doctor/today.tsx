@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { CalendarCheck } from 'lucide-react-native';
-import { ScheduleRow, scheduleDetail } from '@/components/doctor/parts';
+import { meetingParams, ScheduleRow, scheduleDetail } from '@/components/doctor/parts';
 import { EmptyState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
 import { ListScreen } from '@/components/ui/list-screen';
@@ -38,7 +38,10 @@ export default function DoctorTodayScreen() {
           branch={a.branch}
           status={a.status}
           onPress={() =>
-            router.push({ pathname: '/doctor/patient/[patientId]', params: { patientId: a.patient.id } })
+            router.push({
+              pathname: '/doctor/patient/[patientId]',
+              params: { patientId: a.patient.id, ...meetingParams(a) },
+            })
           }
         />
       )}
