@@ -1,10 +1,11 @@
-import { type ReactNode, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { CalendarClock, Clock, type LucideIcon, Video, X, Zap } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { WheelBand, WheelPicker } from '@/components/ui/wheel-picker';
 import { formatTime } from '@/lib/format';
 import type { MeetingTimeInput } from '@/redux/features/chat';
-import { colors, radius, space, touch } from '@/theme/tokens';
+import { colors, icon, radius, shadow, space, touch } from '@/theme/tokens';
 
 const DAYS_AHEAD = 30;
 const DURATIONS = [15, 30, 45, 60];
@@ -33,32 +34,35 @@ function initialChoice(startsAt?: string) {
   return { dayIndex: Math.min(Math.max(offset, 0), DAYS_AHEAD - 1), hour: base.getHours(), minute };
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function Segment({
+  label,
+  selected,
+  onPress,
+  Icon,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  Icon?: LucideIcon;
+}) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && styles.chipOn]}
+      style={[styles.segment, selected && styles.segmentOn]}
     >
-      <AppText variant="label" weight="semibold" style={selected ? styles.chipTextOn : undefined}>
+      {Icon ? <Icon size={icon.sm} color={selected ? colors.primary : colors.textMuted} /> : null}
+      <AppText
+        variant="label"
+        weight="semibold"
+        numberOfLines={1}
+        style={selected ? styles.segmentTextOn : styles.segmentText}
+      >
         {label}
       </AppText>
     </Pressable>
-  );
-}
-
-function Row({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <AppText variant="caption" weight="bold" tone="muted" style={styles.sectionTitle}>
-        {title}
-      </AppText>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {children}
-      </ScrollView>
-    </View>
   );
 }
 
@@ -94,6 +98,7 @@ export function MeetingScheduleModal({
   const past = !startNow && startsAt.getTime() < openedAt;
   const nowEnds = new Date(openedAt + duration * 60_000);
   const clock = (d: Date) => formatTime(`${d.getHours()}:${d.getMinutes()}`);
+  const actionLabel = startNow ? 'Start now' : saveLabel;
 
   return (
     <Modal
@@ -110,69 +115,105 @@ export function MeetingScheduleModal({
           onPress={saving ? undefined : onClose}
         />
         <View style={styles.card} accessibilityViewIsModal>
-          <AppText variant="subheading" center>
-            {title}
-          </AppText>
-          <View style={styles.modes}>
-            <Chip label="Start now" selected={startNow} onPress={() => setStartNow(true)} />
-            <Chip label="Pick a time" selected={!startNow} onPress={() => setStartNow(false)} />
-          </View>
-          {startNow ? null : (
-            <>
-              <View style={styles.wheels}>
-                <WheelBand />
-                <WheelPicker
-                  label="Day"
-                  flex={2.2}
-                  items={days.map((d, i) => ({ value: i, label: dayLabel(d, i) }))}
-                  value={choice.dayIndex}
-                  onChange={(dayIndex) => setChoice((c) => ({ ...c, dayIndex }))}
-                />
-                <WheelPicker
-                  label="Hour"
-                  items={HOURS_12}
-                  value={choice.hour % 12 || 12}
-                  onChange={(h) => setChoice((c) => ({ ...c, hour: (h % 12) + (c.hour >= 12 ? 12 : 0) }))}
-                />
-                <WheelPicker
-                  label="Minute"
-                  items={MINUTES}
-                  value={choice.minute}
-                  onChange={(minute) => setChoice((c) => ({ ...c, minute }))}
-                />
-                <WheelPicker
-                  label="AM or PM"
-                  items={MERIDIEMS}
-                  value={choice.hour >= 12 ? 'PM' : 'AM'}
-                  onChange={(m) => setChoice((c) => ({ ...c, hour: (c.hour % 12) + (m === 'PM' ? 12 : 0) }))}
-                />
-              </View>
-            </>
-          )}
-          <Row title="LENGTH">
-            {DURATIONS.map((m) => (
-              <Chip key={m} label={`${m} min`} selected={m === duration} onPress={() => setDuration(m)} />
-            ))}
-          </Row>
-          <View style={[styles.summary, past && styles.summaryError]}>
-            <AppText weight="semibold" center>
-              {startNow
-                ? `Now · until about ${clock(nowEnds)}`
-                : `${dayLabel(day, choice.dayIndex)} · ${clock(startsAt)} – ${clock(endsAt)}`}
-            </AppText>
-            <AppText
-              variant="caption"
-              tone={past ? undefined : 'muted'}
-              center
-              style={past && styles.errorText}
+          <View style={styles.header}>
+            <View style={styles.headerIcon}>
+              <Video size={icon.md} color={colors.primary} />
+            </View>
+            <View style={styles.flex}>
+              <AppText variant="subheading" numberOfLines={1}>
+                {title}
+              </AppText>
+              <AppText variant="caption" tone="muted">
+                Google Meet · the patient gets a notification
+              </AppText>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              hitSlop={8}
+              disabled={saving}
+              onPress={onClose}
+              style={({ pressed }) => [styles.close, pressed && styles.closePressed]}
             >
-              {past
-                ? 'This time has passed. Choose a later time.'
-                : startNow
-                  ? 'The patient is told right away and can join now.'
-                  : 'Your phone time. The patient sees it in their own time.'}
-            </AppText>
+              <X size={icon.sm} color={colors.textMuted} />
+            </Pressable>
           </View>
+
+          <View style={styles.segments} accessibilityRole="tablist">
+            <Segment label="Start now" Icon={Zap} selected={startNow} onPress={() => setStartNow(true)} />
+            <Segment
+              label="Pick a time"
+              Icon={CalendarClock}
+              selected={!startNow}
+              onPress={() => setStartNow(false)}
+            />
+          </View>
+
+          {startNow ? null : (
+            <View style={styles.wheels}>
+              <WheelBand />
+              <WheelPicker
+                label="Day"
+                flex={2.2}
+                items={days.map((d, i) => ({ value: i, label: dayLabel(d, i) }))}
+                value={choice.dayIndex}
+                onChange={(dayIndex) => setChoice((c) => ({ ...c, dayIndex }))}
+              />
+              <WheelPicker
+                label="Hour"
+                items={HOURS_12}
+                value={choice.hour % 12 || 12}
+                onChange={(h) => setChoice((c) => ({ ...c, hour: (h % 12) + (c.hour >= 12 ? 12 : 0) }))}
+              />
+              <WheelPicker
+                label="Minute"
+                items={MINUTES}
+                value={choice.minute}
+                onChange={(minute) => setChoice((c) => ({ ...c, minute }))}
+              />
+              <WheelPicker
+                label="AM or PM"
+                items={MERIDIEMS}
+                value={choice.hour >= 12 ? 'PM' : 'AM'}
+                onChange={(m) => setChoice((c) => ({ ...c, hour: (c.hour % 12) + (m === 'PM' ? 12 : 0) }))}
+              />
+            </View>
+          )}
+
+          <View style={styles.section}>
+            <AppText variant="caption" weight="bold" tone="muted" style={styles.sectionTitle}>
+              LENGTH
+            </AppText>
+            <View style={styles.segments} accessibilityRole="tablist">
+              {DURATIONS.map((m) => (
+                <Segment
+                  key={m}
+                  label={`${m} min`}
+                  selected={m === duration}
+                  onPress={() => setDuration(m)}
+                />
+              ))}
+            </View>
+          </View>
+
+          <View style={[styles.summary, past && styles.summaryError]}>
+            <Clock size={icon.md} color={past ? colors.danger : colors.primary} />
+            <View style={styles.flex}>
+              <AppText weight="semibold" style={past ? styles.errorText : undefined}>
+                {startNow
+                  ? `Now · until about ${clock(nowEnds)}`
+                  : `${dayLabel(day, choice.dayIndex)} · ${clock(startsAt)} – ${clock(endsAt)}`}
+              </AppText>
+              <AppText variant="caption" tone={past ? undefined : 'muted'} style={past && styles.errorText}>
+                {past
+                  ? 'This time has passed. Choose a later time.'
+                  : startNow
+                    ? 'The patient is told right away and can join now.'
+                    : 'Your phone time. The patient sees it in their own time.'}
+              </AppText>
+            </View>
+          </View>
+
           <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
@@ -181,13 +222,13 @@ export function MeetingScheduleModal({
               onPress={onClose}
               style={({ pressed }) => [styles.button, styles.cancel, pressed && styles.cancelPressed]}
             >
-              <AppText weight="semibold" tone="primary">
+              <AppText weight="semibold" tone="primary" numberOfLines={1}>
                 Cancel
               </AppText>
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={startNow ? 'Start now' : saveLabel}
+              accessibilityLabel={actionLabel}
               accessibilityState={{ busy: saving, disabled: past }}
               disabled={saving || past}
               onPress={() =>
@@ -204,9 +245,12 @@ export function MeetingScheduleModal({
               {saving ? (
                 <ActivityIndicator color={colors.textInverse} />
               ) : (
-                <AppText weight="semibold" style={styles.saveText}>
-                  {startNow ? 'Start now' : saveLabel}
-                </AppText>
+                <>
+                  {startNow ? <Video size={icon.sm} color={colors.textInverse} /> : null}
+                  <AppText weight="semibold" numberOfLines={1} style={styles.saveText}>
+                    {actionLabel}
+                  </AppText>
+                </>
               )}
             </Pressable>
           </View>
@@ -227,31 +271,58 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 420,
-    gap: space.md,
-    padding: space.lg,
+    gap: space.lg,
+    padding: space.xl,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
   },
-  wheels: { flexDirection: 'row', alignItems: 'center' },
-  modes: { flexDirection: 'row', gap: space.xs, justifyContent: 'center' },
-  section: { gap: space.xs },
-  sectionTitle: { letterSpacing: 0.6 },
-  chips: { gap: space.xs, paddingRight: space.sm },
-  chip: {
-    minHeight: 40,
-    paddingHorizontal: space.md,
+  flex: { flex: 1, minWidth: 0 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.xs },
+  headerIcon: {
+    width: 44,
+    height: 44,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.primarySoft,
   },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipTextOn: { color: colors.textInverse },
+  close: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceMuted,
+  },
+  closePressed: { opacity: 0.6 },
+  segments: {
+    flexDirection: 'row',
+    padding: space.xs,
+    gap: space.xs,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceMuted,
+  },
+  segment: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+    minHeight: 40,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.sm,
+  },
+  segmentOn: { backgroundColor: colors.surface, ...shadow },
+  segmentText: { color: colors.textMuted },
+  segmentTextOn: { color: colors.primary },
+  wheels: { flexDirection: 'row', alignItems: 'center' },
+  section: { gap: space.sm },
+  sectionTitle: { letterSpacing: 0.6 },
   summary: {
-    gap: space.xxs,
-    padding: space.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
     borderRadius: radius.md,
     backgroundColor: colors.primarySoft,
   },
@@ -260,7 +331,10 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: space.sm },
   button: {
     flex: 1,
+    flexDirection: 'row',
+    gap: space.xs,
     minHeight: touch.minHeight,
+    paddingHorizontal: space.sm,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
