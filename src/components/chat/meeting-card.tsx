@@ -44,11 +44,13 @@ const LABELS: Record<MeetingState, string> = {
 export function MeetingCard({
   meeting,
   joining,
+  joinLabel = 'Join meeting',
   onJoin,
   onManage,
 }: {
   meeting: ChatMeeting;
   joining: boolean;
+  joinLabel?: string;
   onJoin: () => void;
   onManage?: () => void;
 }) {
@@ -96,12 +98,12 @@ export function MeetingCard({
         </AppText>
       </View>
       {state === 'open' ? (
-        <Button label="Join meeting" icon={Video} loading={joining} onPress={onJoin} />
+        <Button label={joinLabel} icon={Video} loading={joining} onPress={onJoin} />
       ) : state === 'upcoming' ? (
         <View style={styles.note}>
           <CalendarClock size={icon.sm} color={colors.textMuted} />
           <AppText variant="caption" tone="muted" style={styles.flex}>
-            Join opens at {clock(meeting.joinOpensAt)}
+            Opens at {clock(meeting.joinOpensAt)}
             {formatDate(meeting.joinOpensAt) !== formatDate(new Date(now).toISOString())
               ? `, ${formatDate(meeting.joinOpensAt)}`
               : ''}

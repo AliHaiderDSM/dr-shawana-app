@@ -1,14 +1,19 @@
 import { type ReactNode, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
+import { WheelBand, WheelPicker } from '@/components/ui/wheel-picker';
 import { formatTime } from '@/lib/format';
 import type { MeetingTimeInput } from '@/redux/features/chat';
 import { colors, radius, space, touch } from '@/theme/tokens';
 
 const DAYS_AHEAD = 30;
 const DURATIONS = [15, 30, 45, 60];
-const MINUTES = [0, 15, 30, 45];
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const HOURS_12 = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
+const MINUTES = Array.from({ length: 60 }, (_, m) => ({ value: m, label: String(m).padStart(2, '0') }));
+const MERIDIEMS = [
+  { value: 'AM', label: 'AM' },
+  { value: 'PM', label: 'PM' },
+];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -22,7 +27,7 @@ function dayLabel(day: Date, index: number) {
 
 function initialChoice(startsAt?: string) {
   const base = startsAt ? new Date(startsAt) : new Date(Date.now() + 60 * 60_000);
-  const minute = startsAt ? base.getMinutes() - (base.getMinutes() % 15) : 0;
+  const minute = startsAt ? base.getMinutes() : 0;
   const today = startOfDay(new Date()).getTime();
   const offset = Math.round((startOfDay(base).getTime() - today) / 86_400_000);
   return { dayIndex: Math.min(Math.max(offset, 0), DAYS_AHEAD - 1), hour: base.getHours(), minute };
@@ -114,36 +119,34 @@ export function MeetingScheduleModal({
           </View>
           {startNow ? null : (
             <>
-              <Row title="DAY">
-                {days.map((d, i) => (
-                  <Chip
-                    key={d.toISOString()}
-                    label={dayLabel(d, i)}
-                    selected={i === choice.dayIndex}
-                    onPress={() => setChoice((c) => ({ ...c, dayIndex: i }))}
-                  />
-                ))}
-              </Row>
-              <Row title="HOUR">
-                {HOURS.map((h) => (
-                  <Chip
-                    key={h}
-                    label={formatTime(`${h}:00`).replace(':00', '')}
-                    selected={h === choice.hour}
-                    onPress={() => setChoice((c) => ({ ...c, hour: h }))}
-                  />
-                ))}
-              </Row>
-              <Row title="MINUTES">
-                {MINUTES.map((m) => (
-                  <Chip
-                    key={m}
-                    label={`:${String(m).padStart(2, '0')}`}
-                    selected={m === choice.minute}
-                    onPress={() => setChoice((c) => ({ ...c, minute: m }))}
-                  />
-                ))}
-              </Row>
+              <View style={styles.wheels}>
+                <WheelBand />
+                <WheelPicker
+                  label="Day"
+                  flex={2.2}
+                  items={days.map((d, i) => ({ value: i, label: dayLabel(d, i) }))}
+                  value={choice.dayIndex}
+                  onChange={(dayIndex) => setChoice((c) => ({ ...c, dayIndex }))}
+                />
+                <WheelPicker
+                  label="Hour"
+                  items={HOURS_12}
+                  value={choice.hour % 12 || 12}
+                  onChange={(h) => setChoice((c) => ({ ...c, hour: (h % 12) + (c.hour >= 12 ? 12 : 0) }))}
+                />
+                <WheelPicker
+                  label="Minute"
+                  items={MINUTES}
+                  value={choice.minute}
+                  onChange={(minute) => setChoice((c) => ({ ...c, minute }))}
+                />
+                <WheelPicker
+                  label="AM or PM"
+                  items={MERIDIEMS}
+                  value={choice.hour >= 12 ? 'PM' : 'AM'}
+                  onChange={(m) => setChoice((c) => ({ ...c, hour: (c.hour % 12) + (m === 'PM' ? 12 : 0) }))}
+                />
+              </View>
             </>
           )}
           <Row title="LENGTH">
@@ -229,6 +232,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
   },
+  wheels: { flexDirection: 'row', alignItems: 'center' },
   modes: { flexDirection: 'row', gap: space.xs, justifyContent: 'center' },
   section: { gap: space.xs },
   sectionTitle: { letterSpacing: 0.6 },

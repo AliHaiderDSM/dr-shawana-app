@@ -247,6 +247,7 @@ function Bubble({
               <MeetingCard
                 meeting={meeting}
                 joining={joining}
+                joinLabel={me === 'doctor' ? 'Start meeting' : 'Join meeting'}
                 onJoin={() => onJoinMeeting(meeting.id)}
                 onManage={onManageMeeting ? () => onManageMeeting(message) : undefined}
               />
