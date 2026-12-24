@@ -268,6 +268,21 @@ export const doctorApi = baseApi.injectEndpoints({
               { type: 'DoctorPatient', id: LIST },
             ],
     }),
+    deleteDoctorMessage: build.mutation<ChatMessage, { conversationId: string; messageId: string }>({
+      query: ({ conversationId, messageId }) => ({
+        url: `${threadPath(conversationId)}/messages/${encodeURIComponent(messageId)}`,
+        method: 'DELETE',
+      }),
+      transformResponse: unwrapData<ChatMessage>,
+      invalidatesTags: (_r, error, { conversationId }) =>
+        error
+          ? []
+          : [
+              { type: 'DoctorThread', id: conversationId },
+              { type: 'DoctorHome', id: LIST },
+              { type: 'DoctorPatient', id: LIST },
+            ],
+    }),
     organizeDoctorChat: build.mutation<void, OrganizeDoctorChatInput>({
       query: ({ conversationId, ...body }) => ({ url: threadPath(conversationId), method: 'PATCH', body }),
       invalidatesTags: (_r, error) =>
@@ -387,6 +402,7 @@ export const {
   useGetDoctorThreadQuery,
   useLazyGetDoctorThreadQuery,
   useSendDoctorMessageMutation,
+  useDeleteDoctorMessageMutation,
   useLazyGetDoctorChatFileUrlQuery,
   useGetDoctorRealtimeQuery,
 } = doctorApi;

@@ -15,6 +15,7 @@ export interface ChatReplyTo {
   sender: 'patient' | 'doctor';
   body: string | null;
   file: { name: string; type: string } | null;
+  deleted?: boolean;
 }
 
 export interface ChatMeeting {
@@ -47,6 +48,7 @@ export interface ChatMessage {
   planId?: string | null;
   kind?: 'record_upload' | 'meeting' | null;
   meeting?: ChatMeeting | null;
+  deleted?: boolean;
   createdAt: string;
 }
 

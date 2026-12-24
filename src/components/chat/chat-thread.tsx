@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  Ban,
   ChevronRight,
   FileImage,
   FileText,
@@ -28,12 +29,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { canPreview, useDocumentViewer } from '@/components/document-viewer';
 import { MeetingCard } from '@/components/chat/meeting-card';
+import { MessageActionsSheet } from '@/components/chat/message-actions-sheet';
 import { SwipeToReply } from '@/components/chat/swipe-to-reply';
 import { VoiceNote } from '@/components/chat/voice-note';
 import { ErrorState, SkeletonBlock } from '@/components/feedback/states';
 import { useKeyboardInset } from '@/hooks/use-keyboard-inset';
 import { MAX_VOICE_SECONDS, useVoiceRecorder } from '@/hooks/use-voice-recorder';
 import { AppText } from '@/components/ui/app-text';
+import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { errorMessage } from '@/lib/errors';
 import { formatDate, formatDuration, formatTime } from '@/lib/format';
 import { colors, fontSize, icon, maxFontScale, radius, space, touch } from '@/theme/tokens';
@@ -79,7 +82,12 @@ export interface ChatThreadProps {
   joinMeeting?: (meetingId: string) => Promise<string>;
   onManageMeeting?: (message: ChatMessage) => void;
   onScheduleMeeting?: () => void;
+  deleteMessage?: (messageId: string) => Promise<ChatMessage>;
+  deleting?: boolean;
 }
+
+export const DELETED_TEXT = 'This message was deleted';
+const OWN_DELETED_TEXT = 'You deleted this message';
 
 const clock = (iso: string) => {
   const d = new Date(iso);
@@ -88,8 +96,20 @@ const clock = (iso: string) => {
 
 const dayOf = (iso: string) => formatDate(iso);
 
-const quoteText = (m: { body: string | null; file: { name: string; type: string } | null }) =>
-  m.body?.trim() || (m.file?.type.startsWith('audio/') ? 'Voice message' : (m.file?.name ?? 'Message'));
+type Quotable = {
+  sender: 'patient' | 'doctor';
+  body: string | null;
+  file: { name: string; type: string } | null;
+  deleted?: boolean;
+};
+
+const quoteText = (m: Quotable) =>
+  m.deleted
+    ? DELETED_TEXT
+    : m.body?.trim() || (m.file?.type.startsWith('audio/') ? 'Voice message' : (m.file?.name ?? 'Message'));
+
+const canDelete = (m: ChatMessage, me: ChatSide) =>
+  me === 'doctor' && m.sender === 'doctor' && !m.deleted && m.kind !== 'meeting';
 
 function Quote({
   message,
@@ -97,7 +117,7 @@ function Quote({
   me,
   otherLabel,
 }: {
-  message: { sender: 'patient' | 'doctor'; body: string | null; file: { name: string; type: string } | null };
+  message: Quotable;
   mine: boolean;
   me: ChatSide;
   otherLabel: string;
@@ -114,7 +134,10 @@ function Quote({
       <AppText
         variant="caption"
         numberOfLines={2}
-        style={{ color: mine ? colors.textInverseMuted : colors.textMuted }}
+        style={[
+          { color: mine ? colors.textInverseMuted : colors.textMuted },
+          message.deleted && styles.italic,
+        ]}
       >
         {quoteText(message)}
       </AppText>
@@ -143,6 +166,47 @@ function merge(...lists: ChatMessage[][]) {
   return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
+function DayChip({ iso }: { iso: string }) {
+  return (
+    <View style={styles.day}>
+      <AppText variant="caption" tone="muted">
+        {dayOf(iso)}
+      </AppText>
+    </View>
+  );
+}
+
+function DeletedBubble({
+  message,
+  mine,
+  showDay,
+}: {
+  message: ChatMessage;
+  mine: boolean;
+  showDay: boolean;
+}) {
+  const fg = mine ? colors.textInverseMuted : colors.textMuted;
+  const text = mine ? OWN_DELETED_TEXT : DELETED_TEXT;
+  return (
+    <View style={styles.cell}>
+      {showDay ? <DayChip iso={message.createdAt} /> : null}
+      <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
+        <View
+          style={[styles.bubble, mine ? styles.mine : styles.theirs, styles.deletedBubble]}
+          accessible
+          accessibilityLabel={`${text}, ${clock(message.createdAt)}`}
+        >
+          <Ban size={icon.sm} color={fg} />
+          <AppText style={[styles.italic, { color: fg }]}>{text}</AppText>
+          <AppText variant="caption" style={[styles.deletedTime, { color: fg }]}>
+            {clock(message.createdAt)}
+          </AppText>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function Bubble({
   message,
   showDay,
@@ -157,6 +221,8 @@ function Bubble({
   onManageMeeting,
   me,
   otherLabel,
+  selected,
+  onLongPress,
 }: {
   message: ChatMessage;
   showDay: boolean;
@@ -171,8 +237,11 @@ function Bubble({
   onManageMeeting?: (message: ChatMessage) => void;
   me: ChatSide;
   otherLabel: string;
+  selected: boolean;
+  onLongPress?: (m: ChatMessage) => void;
 }) {
   const mine = message.sender === me;
+  const hold = onLongPress ? () => onLongPress(message) : undefined;
   const isRecordUpload = message.kind === 'record_upload';
   const meeting = message.kind === 'meeting' ? (message.meeting ?? null) : null;
   const voice = message.file?.type.startsWith('audio/') ?? false;
@@ -191,18 +260,16 @@ function Bubble({
       active = false;
     };
   }, [opening, message.id, message.file]);
+  if (message.deleted) return <DeletedBubble message={message} mine={mine} showDay={showDay} />;
   return (
     <View style={styles.cell}>
-      {showDay ? (
-        <View style={styles.day}>
-          <AppText variant="caption" tone="muted">
-            {dayOf(message.createdAt)}
-          </AppText>
-        </View>
-      ) : null}
+      {showDay ? <DayChip iso={message.createdAt} /> : null}
       <SwipeToReply onReply={() => onReply(message)} fromRight={mine}>
-        <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
-          <View
+        <View style={[styles.bubbleRow, mine ? styles.right : styles.left, selected && styles.selectedRow]}>
+          <Pressable
+            onLongPress={hold}
+            delayLongPress={300}
+            disabled={!hold}
             style={[
               styles.bubble,
               mine ? styles.mine : styles.theirs,
@@ -210,6 +277,9 @@ function Bubble({
             ]}
             accessible
             accessibilityLabel={`${mine ? 'You' : otherLabel}: ${message.body ?? (voice ? 'Voice message' : (message.file?.name ?? ''))}, ${clock(message.createdAt)}`}
+            accessibilityHint={hold ? 'Long press for reply and delete' : undefined}
+            accessibilityActions={hold ? [{ name: 'longpress', label: 'Message options' }] : undefined}
+            onAccessibilityAction={hold ? () => hold() : undefined}
           >
             {message.replyTo ? (
               <Quote message={message.replyTo} mine={mine} me={me} otherLabel={otherLabel} />
@@ -221,6 +291,8 @@ function Bubble({
                 accessibilityRole="imagebutton"
                 accessibilityLabel={`Open ${message.file.name}`}
                 onPress={() => onOpen(message)}
+                onLongPress={hold}
+                delayLongPress={300}
                 style={styles.imagePreview}
               >
                 <Image source={{ uri: localImage }} style={styles.imagePreviewImg} resizeMode="cover" />
@@ -235,6 +307,8 @@ function Bubble({
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${message.file.name}`}
                 onPress={() => onOpen(message)}
+                onLongPress={hold}
+                delayLongPress={300}
                 style={[styles.file, { backgroundColor: mine ? colors.onPrimarySoft : colors.surfaceMuted }]}
               >
                 {opening ? <ActivityIndicator color={fg} /> : <FileIcon size={icon.md} color={fg} />}
@@ -276,6 +350,8 @@ function Bubble({
                 accessibilityLabel={`${message.body ?? 'Plan of treatment'}. Open the plan`}
                 disabled={!onOpenPlan}
                 onPress={() => message.planId && onOpenPlan?.(message.planId)}
+                onLongPress={hold}
+                delayLongPress={300}
                 style={({ pressed }) => [
                   styles.planCard,
                   { backgroundColor: mine ? colors.onPrimarySoft : colors.primarySoft },
@@ -310,7 +386,7 @@ function Bubble({
             >
               {clock(message.createdAt)}
             </AppText>
-          </View>
+          </Pressable>
         </View>
       </SwipeToReply>
     </View>
@@ -338,6 +414,8 @@ export function ChatThread({
   joinMeeting,
   onManageMeeting,
   onScheduleMeeting,
+  deleteMessage,
+  deleting = false,
 }: ChatThreadProps) {
   const { view } = useDocumentViewer();
   const [older, setOlder] = useState<ChatMessage[]>([]);
@@ -347,6 +425,8 @@ export function ChatThread({
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [joiningId, setJoiningId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ChatMessage | null>(null);
+  const [confirming, setConfirming] = useState<ChatMessage | null>(null);
   const input = useRef<TextInput>(null);
   const { frame, inset } = useKeyboardInset();
   const voice = useVoiceRecorder();
@@ -426,6 +506,24 @@ export function ChatThread({
   });
 
   const loadUrl = (message: ChatMessage) => fileUrl(message.id);
+
+  const startReply = (message: ChatMessage) => {
+    setReplyTo(message);
+    input.current?.focus();
+  };
+
+  const removeMessage = async () => {
+    if (!confirming || !deleteMessage) return;
+    try {
+      const updated = await deleteMessage(confirming.id);
+      setOlder((current) => current.map((m) => (m.id === updated.id ? updated : m)));
+      if (replyTo?.id === updated.id) setReplyTo(null);
+      setConfirming(null);
+    } catch (error) {
+      setConfirming(null);
+      Alert.alert('Message not deleted', errorMessage(error));
+    }
+  };
 
   const join = async (meetingId: string) => {
     if (!joinMeeting || joiningId) return;
@@ -538,10 +636,9 @@ export function ChatThread({
                   joining={joiningId === item.meeting?.id}
                   onJoinMeeting={(id) => void join(id)}
                   onManageMeeting={onManageMeeting}
-                  onReply={(m) => {
-                    setReplyTo(m);
-                    input.current?.focus();
-                  }}
+                  onReply={startReply}
+                  selected={selected?.id === item.id}
+                  onLongPress={deleteMessage ? setSelected : undefined}
                 />
               );
             }}
@@ -684,6 +781,31 @@ export function ChatThread({
           )}
         </View>
       </View>
+      <MessageActionsSheet
+        visible={Boolean(selected)}
+        preview={selected ? quoteText(selected) : ''}
+        canDelete={selected ? canDelete(selected, me) : false}
+        onReply={() => {
+          const message = selected;
+          setSelected(null);
+          if (message) startReply(message);
+        }}
+        onDelete={() => {
+          setConfirming(selected);
+          setSelected(null);
+        }}
+        onClose={() => setSelected(null)}
+      />
+      <ConfirmModal
+        visible={Boolean(confirming)}
+        title="Delete message?"
+        detail={confirming ? quoteText(confirming) : null}
+        message={`It will be deleted for you and ${otherLabel}. They will see "${DELETED_TEXT}".`}
+        confirmLabel="Delete for everyone"
+        busy={deleting}
+        onConfirm={() => void removeMessage()}
+        onCancel={() => setConfirming(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -793,6 +915,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
   },
   time: { alignSelf: 'flex-end' },
+  italic: { fontStyle: 'italic' },
+  deletedBubble: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.xs },
+  deletedTime: { marginLeft: space.xs, alignSelf: 'flex-end' },
+  selectedRow: { backgroundColor: colors.primarySoft, borderRadius: radius.md },
   loader: { marginVertical: space.lg },
   hint: { marginVertical: space.lg, paddingHorizontal: space.lg },
   composer: {

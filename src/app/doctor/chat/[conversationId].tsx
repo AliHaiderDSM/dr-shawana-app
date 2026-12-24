@@ -11,6 +11,7 @@ import { LIST } from '@/redux/api/tagTypes';
 import { useAppDispatch } from '@/redux/hooks';
 import {
   useCancelDoctorMeetingMutation,
+  useDeleteDoctorMessageMutation,
   useGetDoctorPatientsQuery,
   useJoinDoctorMeetingMutation,
   useGetDoctorThreadQuery,
@@ -48,6 +49,7 @@ export default function DoctorChatScreen() {
   );
   const [loadOlder, olderState] = useLazyGetDoctorThreadQuery();
   const [sendMessage, sendState] = useSendDoctorMessageMutation();
+  const [deleteMessage, deleteState] = useDeleteDoctorMessageMutation();
   const [getFileUrl] = useLazyGetDoctorChatFileUrlQuery();
   const [scheduleMeeting, scheduleState] = useScheduleDoctorMeetingMutation();
   const [rescheduleMeeting, rescheduleState] = useRescheduleDoctorMeetingMutation();
@@ -123,6 +125,8 @@ export default function DoctorChatScreen() {
         loadingOlder={olderState.isFetching}
         send={(input) => sendMessage({ conversationId, ...input }).unwrap()}
         sending={sendState.isLoading}
+        deleteMessage={(messageId) => deleteMessage({ conversationId, messageId }).unwrap()}
+        deleting={deleteState.isLoading}
         fileUrl={async (messageId) => (await getFileUrl({ conversationId, messageId }).unwrap()).url}
         hint="Only you and this patient see these messages."
         onOpenPlan={
