@@ -22,6 +22,7 @@ import type {
   DoctorTag,
   DoctorTagDetail,
   EducationalResourceValues,
+  OrganizeDoctorChatInput,
   PatientFile,
   PlanOptions,
   SendDoctorMessageInput,
@@ -278,6 +279,16 @@ export const doctorApi = baseApi.injectEndpoints({
               { type: 'DoctorPatient', id: LIST },
             ],
     }),
+    organizeDoctorChat: build.mutation<void, OrganizeDoctorChatInput>({
+      query: ({ conversationId, ...body }) => ({ url: threadPath(conversationId), method: 'PATCH', body }),
+      invalidatesTags: (_r, error) =>
+        error
+          ? []
+          : [
+              { type: 'DoctorHome', id: LIST },
+              { type: 'DoctorPatient', id: LIST },
+            ],
+    }),
     scheduleDoctorMeeting: build.mutation<ChatMessage, MeetingTimeInput & { conversationId: string }>({
       query: ({ conversationId, ...body }) => ({
         url: `${threadPath(conversationId)}/meetings`,
@@ -372,6 +383,7 @@ export const {
   useJoinDoctorMeetingMutation,
   useJoinAppointmentMeetingMutation,
   useDeleteDoctorChatMutation,
+  useOrganizeDoctorChatMutation,
   useGetDoctorTagsQuery,
   useGetDoctorTagQuery,
   useUpdateDoctorTagMutation,

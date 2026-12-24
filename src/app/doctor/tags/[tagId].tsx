@@ -22,9 +22,7 @@ function PatientRow({ item }: { item: TaggedPatient }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${item.name}, ${item.visits} visit${item.visits === 1 ? '' : 's'}`}
-      onPress={() =>
-        router.push({ pathname: '/doctor/patient/[patientId]', params: { patientId: item.id } })
-      }
+      onPress={() => router.push({ pathname: '/doctor/patient/[patientId]', params: { patientId: item.id } })}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <View style={styles.flex}>

@@ -68,6 +68,9 @@ export interface DoctorPatient {
   visits: number;
   conversationId: string | null;
   unread: number;
+  pinnedAt: string | null;
+  archived: boolean;
+  markedUnread: boolean;
   lastMessage: string | null;
   lastMessageAt: string | null;
   tagColors: string[];
@@ -320,4 +323,11 @@ export interface SendDoctorMessageInput {
   file: UploadableFile | null;
   replyToId?: string | null;
   durationMs?: number | null;
+}
+
+export interface OrganizeDoctorChatInput {
+  conversationId: string;
+  pinned?: boolean;
+  archived?: boolean;
+  unread?: boolean;
 }

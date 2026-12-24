@@ -1,14 +1,6 @@
 import { Check, Pencil, Plus, Tags, X } from 'lucide-react-native';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Modal,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { TagDot } from '@/components/doctor/tag-dot';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
@@ -258,9 +250,7 @@ export function PatientTags({ patientId }: { patientId: string }) {
         <EmptyState icon={Tags} title="No lists" message="Create a new list to group this patient." />
       )}
 
-      {editing ? (
-        <EditTagModal key={editing.id} tag={editing} onClose={() => setEditing(null)} />
-      ) : null}
+      {editing ? <EditTagModal key={editing.id} tag={editing} onClose={() => setEditing(null)} /> : null}
     </View>
   );
 }

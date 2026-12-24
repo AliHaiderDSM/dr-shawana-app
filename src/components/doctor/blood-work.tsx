@@ -40,10 +40,7 @@ function valueLines(test: (typeof TESTS)[number], point: BloodPoint, fallbackUni
   if (!point.us || !point.international) return [`${sign}${num(point.value)} ${point.unit ?? fallbackUnit}`];
   const us = `${sign}${num(Number(point.us))} ${test.unit}`;
   if (test.unit === test.internationalUnit) return [us];
-  return [
-    us,
-    `${sign}${num(Number(point.international))} ${test.internationalUnit}`,
-  ];
+  return [us, `${sign}${num(Number(point.international))} ${test.internationalUnit}`];
 }
 
 export function BloodWorkView({ data }: { data: BloodWork }) {

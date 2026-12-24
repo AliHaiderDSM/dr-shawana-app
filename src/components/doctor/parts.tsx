@@ -1,4 +1,4 @@
-import { ChevronRight, MapPin } from 'lucide-react-native';
+import { ChevronRight, MapPin, Pin } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
@@ -170,6 +170,8 @@ export function ChatRow({
   lastMessage,
   lastMessageAt,
   unread,
+  pinned = false,
+  markedUnread = false,
   tags,
   onPress,
   onLongPress,
@@ -178,22 +180,30 @@ export function ChatRow({
   lastMessage: string | null;
   lastMessageAt: string | null;
   unread: number;
+  pinned?: boolean;
+  markedUnread?: boolean;
   tags?: { name: string; color: string }[];
   onPress: () => void;
   onLongPress?: () => void;
 }) {
+  const fresh = unread > 0 || markedUnread;
   return (
     <RowCard
-      label={`${name}${unread ? `, ${unread} new` : ''}`}
+      label={`${name}${pinned ? ', pinned' : ''}${unread ? `, ${unread} new` : markedUnread ? ', marked unread' : ''}`}
       onPress={onPress}
       onLongPress={onLongPress}
-      longPressHint={onLongPress ? 'Long press to delete the chat' : undefined}
-      right={<UnreadBadge count={unread} />}
+      longPressHint={onLongPress ? 'Long press for pin, archive, unread and delete' : undefined}
+      right={
+        <View style={styles.chatSide}>
+          {pinned ? <Pin size={icon.sm} color={colors.textMuted} /> : null}
+          {unread ? <UnreadBadge count={unread} /> : markedUnread ? <View style={styles.unreadDot} /> : null}
+        </View>
+      }
     >
       <Initials text={name.trim().slice(0, 1).toUpperCase() || 'P'} tone="soft" />
       <View style={styles.flex}>
         <View style={styles.between}>
-          <AppText weight={unread ? 'bold' : 'semibold'} numberOfLines={1} style={styles.flex}>
+          <AppText weight={fresh ? 'bold' : 'semibold'} numberOfLines={1} style={styles.flex}>
             {name}
           </AppText>
           {lastMessageAt ? (
@@ -202,7 +212,7 @@ export function ChatRow({
             </AppText>
           ) : null}
         </View>
-        <AppText variant="caption" tone={unread ? 'default' : 'muted'} numberOfLines={1}>
+        <AppText variant="caption" tone={fresh ? 'default' : 'muted'} numberOfLines={1}>
           {lastMessage ?? 'Start the conversation'}
         </AppText>
         {tags && tags.length ? (
@@ -241,6 +251,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   unreadText: { color: colors.textInverse, fontSize: 11, lineHeight: 13 },
+  unreadDot: { width: 14, height: 14, borderRadius: radius.pill, backgroundColor: colors.accent },
+  chatSide: { alignItems: 'center', justifyContent: 'center', gap: space.xs, minWidth: 22 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

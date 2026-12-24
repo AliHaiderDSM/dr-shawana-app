@@ -18,6 +18,7 @@ export default function DoctorLayout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="chat/[conversationId]" options={{ title: 'Patient' }} />
       <Stack.Screen name="patient/[patientId]" options={{ title: 'Patient file' }} />
+      <Stack.Screen name="archived-chats" options={{ title: 'Archived' }} />
       <Stack.Screen name="remarks/[consultationId]" options={{ title: 'Clinical remarks' }} />
       <Stack.Screen name="treatment-plan/[planId]" options={{ title: 'Plan of treatment' }} />
       <Stack.Screen name="appointments" options={{ title: 'Appointments' }} />
