@@ -268,17 +268,6 @@ export const doctorApi = baseApi.injectEndpoints({
               { type: 'DoctorPatient', id: LIST },
             ],
     }),
-    deleteDoctorChat: build.mutation<void, string>({
-      query: (conversationId) => ({ url: threadPath(conversationId), method: 'DELETE' }),
-      invalidatesTags: (_r, error, conversationId) =>
-        error
-          ? []
-          : [
-              { type: 'DoctorThread', id: conversationId },
-              { type: 'DoctorHome', id: LIST },
-              { type: 'DoctorPatient', id: LIST },
-            ],
-    }),
     organizeDoctorChat: build.mutation<void, OrganizeDoctorChatInput>({
       query: ({ conversationId, ...body }) => ({ url: threadPath(conversationId), method: 'PATCH', body }),
       invalidatesTags: (_r, error) =>
@@ -382,7 +371,6 @@ export const {
   useCancelDoctorMeetingMutation,
   useJoinDoctorMeetingMutation,
   useJoinAppointmentMeetingMutation,
-  useDeleteDoctorChatMutation,
   useOrganizeDoctorChatMutation,
   useGetDoctorTagsQuery,
   useGetDoctorTagQuery,

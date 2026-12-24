@@ -10,21 +10,16 @@ import {
 import { ChatRow } from '@/components/doctor/parts';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { AppText } from '@/components/ui/app-text';
-import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { useRefresh } from '@/hooks/use-refresh';
 import { errorMessage } from '@/lib/errors';
 import { colors, icon, radius, space } from '@/theme/tokens';
 import {
-  useDeleteDoctorChatMutation,
   useGetDoctorPatientsQuery,
   useOrganizeDoctorChatMutation,
   type DoctorPatient,
 } from '@/redux/features/doctor';
 
-const CHANGES: Record<
-  Exclude<ChatAction, 'delete'>,
-  { pinned?: boolean; archived?: boolean; unread?: boolean }
-> = {
+const CHANGES: Record<ChatAction, { pinned?: boolean; archived?: boolean; unread?: boolean }> = {
   pin: { pinned: true },
   unpin: { pinned: false },
   archive: { archived: true },
@@ -63,8 +58,6 @@ export function DoctorChatList({ archived }: { archived: boolean }) {
   const patients = useGetDoctorPatientsQuery({});
   const { refreshing, onRefresh } = useRefresh(patients.refetch);
   const [menu, setMenu] = useState<ChatActionTarget | null>(null);
-  const [deleting, setDeleting] = useState<ChatActionTarget | null>(null);
-  const [deleteChat, deleteState] = useDeleteDoctorChatMutation();
   const [organize] = useOrganizeDoctorChatMutation();
 
   const all = (patients.data ?? []).filter((p) => p.conversationId && p.lastMessageAt);
@@ -74,24 +67,9 @@ export function DoctorChatList({ archived }: { archived: boolean }) {
 
   const onAction = (action: ChatAction, target: ChatActionTarget) => {
     setMenu(null);
-    if (action === 'delete') {
-      setDeleting(target);
-      return;
-    }
     organize({ conversationId: target.conversationId, ...CHANGES[action] })
       .unwrap()
       .catch((error: unknown) => Alert.alert('Chat not changed', errorMessage(error)));
-  };
-
-  const confirmDelete = async () => {
-    if (!deleting) return;
-    try {
-      await deleteChat(deleting.conversationId).unwrap();
-      setDeleting(null);
-    } catch (error) {
-      setDeleting(null);
-      Alert.alert('Chat not deleted', errorMessage(error));
-    }
   };
 
   if (patients.isLoading)
@@ -162,16 +140,6 @@ export function DoctorChatList({ archived }: { archived: boolean }) {
         }
       />
       <ChatActionsSheet target={menu} onAction={onAction} onClose={() => setMenu(null)} />
-      <ConfirmModal
-        visible={Boolean(deleting)}
-        title="Delete this chat?"
-        detail={deleting?.name}
-        message="The messages are removed from your app. The patient keeps their copy, and a new message starts the chat again."
-        confirmLabel="Delete chat"
-        busy={deleteState.isLoading}
-        onConfirm={() => void confirmDelete()}
-        onCancel={() => setDeleting(null)}
-      />
     </>
   );
 }

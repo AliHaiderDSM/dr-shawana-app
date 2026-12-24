@@ -192,7 +192,7 @@ export function ChatRow({
       label={`${name}${pinned ? ', pinned' : ''}${unread ? `, ${unread} new` : markedUnread ? ', marked unread' : ''}`}
       onPress={onPress}
       onLongPress={onLongPress}
-      longPressHint={onLongPress ? 'Long press for pin, archive, unread and delete' : undefined}
+      longPressHint={onLongPress ? 'Long press to pin, archive or mark unread' : undefined}
       right={
         <View style={styles.chatSide}>
           {pinned ? <Pin size={icon.sm} color={colors.textMuted} /> : null}

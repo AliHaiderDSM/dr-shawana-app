@@ -5,7 +5,6 @@ import {
   MessageCircleOff,
   Pin,
   PinOff,
-  Trash2,
   type LucideIcon,
 } from 'lucide-react-native';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -13,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/app-text';
 import { colors, icon, radius, space, touch } from '@/theme/tokens';
 
-export type ChatAction = 'pin' | 'unpin' | 'archive' | 'unarchive' | 'unread' | 'read' | 'delete';
+export type ChatAction = 'pin' | 'unpin' | 'archive' | 'unarchive' | 'unread' | 'read';
 
 export interface ChatActionTarget {
   conversationId: string;
@@ -95,7 +94,6 @@ export function ChatActionsSheet({
               label={target.unread ? 'Mark as read' : 'Mark as unread'}
               onPress={() => act(target.unread ? 'read' : 'unread')}
             />
-            <Option Icon={Trash2} label="Delete chat" danger onPress={() => act('delete')} />
           </View>
         ) : null}
       </View>
