@@ -6,6 +6,7 @@ export interface ChatDoctor {
   details: string | null;
   lastVisit: string | null;
   lastMessage: string | null;
+  lastMessageMine?: boolean;
   lastMessageAt: string | null;
   unread: number;
 }

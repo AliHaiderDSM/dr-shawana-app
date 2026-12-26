@@ -28,6 +28,7 @@ export interface DoctorHome {
     conversationId: string;
     patient: { id: string; name: string };
     lastMessage: string | null;
+    lastMessageMine?: boolean;
     lastMessageAt: string | null;
     unread: number;
   }[];
@@ -72,6 +73,7 @@ export interface DoctorPatient {
   archived: boolean;
   markedUnread: boolean;
   lastMessage: string | null;
+  lastMessageMine?: boolean;
   lastMessageAt: string | null;
   tagColors: string[];
   tags: { name: string; color: string }[];

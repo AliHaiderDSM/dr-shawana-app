@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui/app-text';
 import { StatusBadge, type BadgeTone } from '@/components/ui/status-badge';
+import { chatPreview } from '@/lib/chat-preview';
 import { appointmentNumber, formatDate, formatDateTime, formatTime } from '@/lib/format';
 import { colors, icon, radius, shadow, space, touch } from '@/theme/tokens';
 
@@ -168,6 +169,7 @@ export function ScheduleRow({
 export function ChatRow({
   name,
   lastMessage,
+  lastMessageMine = false,
   lastMessageAt,
   unread,
   pinned = false,
@@ -178,6 +180,7 @@ export function ChatRow({
 }: {
   name: string;
   lastMessage: string | null;
+  lastMessageMine?: boolean;
   lastMessageAt: string | null;
   unread: number;
   pinned?: boolean;
@@ -213,7 +216,7 @@ export function ChatRow({
           ) : null}
         </View>
         <AppText variant="caption" tone={fresh ? 'default' : 'muted'} numberOfLines={1}>
-          {lastMessage ?? 'Start the conversation'}
+          {chatPreview(lastMessage, lastMessageMine) ?? 'Start the conversation'}
         </AppText>
         {tags && tags.length ? (
           <View style={styles.tagRow}>

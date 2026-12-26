@@ -7,6 +7,7 @@ import { Avatar, Notice } from '@/components/ui/bits';
 import { Card } from '@/components/ui/card';
 import { ListScreen } from '@/components/ui/list-screen';
 import { useRefresh } from '@/hooks/use-refresh';
+import { chatPreview } from '@/lib/chat-preview';
 import { formatDate, initials } from '@/lib/format';
 import { colors, radius, space } from '@/theme/tokens';
 import { useGetChatDoctorsQuery } from '@/redux/features/chat';
@@ -56,7 +57,7 @@ export default function ChatsScreen() {
               </View>
               <View style={styles.row}>
                 <AppText variant="label" tone="muted" style={styles.flex} numberOfLines={1}>
-                  {item.lastMessage ??
+                  {chatPreview(item.lastMessage, item.lastMessageMine) ??
                     (item.lastVisit ? `Last visit ${formatDate(item.lastVisit)}` : 'Start a chat')}
                 </AppText>
                 {item.unread ? (

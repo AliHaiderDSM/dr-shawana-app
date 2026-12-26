@@ -213,6 +213,7 @@ export function DoctorChatList({ archived }: { archived: boolean }) {
           <ChatRow
             name={item.name}
             lastMessage={item.lastMessage}
+            lastMessageMine={item.lastMessageMine}
             lastMessageAt={item.lastMessageAt}
             unread={item.unread}
             pinned={Boolean(item.pinnedAt)}

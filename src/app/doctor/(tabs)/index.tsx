@@ -188,6 +188,7 @@ export default function DoctorHomeScreen() {
                   key={c.conversationId}
                   name={c.patient.name}
                   lastMessage={c.lastMessage}
+                  lastMessageMine={c.lastMessageMine}
                   lastMessageAt={c.lastMessageAt}
                   unread={c.unread}
                   onPress={() =>
