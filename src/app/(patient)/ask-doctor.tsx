@@ -1,13 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import {
-  CheckCircle2,
-  Lock,
-  MessageCircleQuestion,
-  Reply,
-  Send,
-  Stethoscope,
-} from 'lucide-react-native';
+import { CheckCircle2, Lock, MessageCircleWarning, Send } from 'lucide-react-native';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
@@ -24,24 +17,18 @@ import { REQUEST_STATUS } from '@/lib/labels';
 import { colors, radius, space } from '@/theme/tokens';
 import { type ManagementRequest, useCreateRequestMutation } from '@/redux/features/management-requests';
 
-const DEFAULT_SUBJECT = 'Question for Dr. Shawana';
+const DEFAULT_SUBJECT = 'Concern for Dr. Shawana';
 
 const schema = z.object({
-  topic: z.string().trim().max(150, 'Keep the topic under 150 characters'),
+  topic: z.string().trim().max(150, 'Keep the subject under 150 characters'),
   message: z
     .string()
     .trim()
     .min(10, 'Write at least 10 characters')
-    .max(4000, 'Keep the question under 4000 characters'),
+    .max(4000, 'Keep your concern under 4000 characters'),
 });
 
 type Values = z.input<typeof schema>;
-
-const STEPS = [
-  { icon: MessageCircleQuestion, text: 'Write your question in your own words.' },
-  { icon: Lock, text: "Only Dr. Shawana's team reads it, not the other branches." },
-  { icon: Reply, text: 'The reply comes here in the app, under My questions.' },
-];
 
 function Sent({ request, onAnother }: { request: ManagementRequest; onAnother: () => void }) {
   const status = REQUEST_STATUS[request.status];
@@ -51,22 +38,22 @@ function Sent({ request, onAnother }: { request: ManagementRequest; onAnother: (
         <CheckCircle2 size={36} color={colors.success} />
       </View>
       <AppText variant="heading" center accessibilityRole="header">
-        Question sent to Dr. Shawana
+        Concern sent to Dr. Shawana
       </AppText>
       <AppText tone="muted" center>
-        Her team will read it and reply here in the app. Keep this number for reference.
+        Dr. Shawana and her team will read it and reply here in the app. Keep this number for reference.
       </AppText>
       <Card style={styles.sentCard}>
         <AppText variant="caption" tone="muted">
-          Question number
+          Concern number
         </AppText>
         <AppText variant="heading" selectable>
           {request.requestNo}
         </AppText>
         <StatusBadge label={status.label} tone={status.tone} icon={status.icon} />
       </Card>
-      <Button label="View my question" onPress={() => router.push(`/requests/${request.id}`)} />
-      <Button label="Ask another question" variant="ghost" onPress={onAnother} />
+      <Button label="View my concern" onPress={() => router.push(`/requests/${request.id}`)} />
+      <Button label="Share another concern" variant="ghost" onPress={onAnother} />
     </View>
   );
 }
@@ -114,55 +101,62 @@ export default function AskDoctorScreen() {
   return (
     <Screen
       keyboard
-      footer={
-        <Button label="Send to Dr. Shawana" icon={Send} loading={isLoading} onPress={() => void submit()} />
-      }
+      footer={<Button label="Submit Concern" icon={Send} loading={isLoading} onPress={() => void submit()} />}
     >
       <View style={styles.hero}>
-        <View style={styles.heroAvatar}>
-          <Stethoscope size={26} color={colors.textInverse} />
+        <View style={styles.heroIcon}>
+          <MessageCircleWarning size={30} color={colors.textInverse} />
         </View>
+        <View style={styles.heroDivider} />
         <View style={styles.flex}>
           <AppText variant="title" accessibilityRole="header" style={styles.heroText}>
-            Ask Dr. Shawana
+            Share Your Concerns
           </AppText>
           <AppText variant="label" style={styles.heroMuted}>
-            A private question straight to Dr. Shawana and her team.
+            Share your complaints directly with Dr. Shawana and her team.
           </AppText>
         </View>
       </View>
 
-      <Card style={styles.steps}>
-        {STEPS.map(({ icon: Icon, text }) => (
-          <View key={text} style={styles.step}>
-            <View style={styles.stepIcon}>
-              <Icon size={18} color={colors.primary} />
-            </View>
-            <AppText variant="label" style={styles.flex}>
-              {text}
-            </AppText>
-          </View>
-        ))}
+      <Card style={styles.privacy}>
+        <View style={styles.privacyIcon}>
+          <Lock size={22} color={colors.primary} />
+        </View>
+        <View style={styles.privacyDivider} />
+        <AppText variant="label" weight="semibold" style={styles.flex}>
+          Report concerns about doctors, staff, management or services confidentially, and view responses
+          under My requests.
+        </AppText>
       </Card>
+
+      <Notice>
+        <AppText variant="label" weight="semibold">
+          This section is intended for complaints only.
+        </AppText>
+        <AppText variant="label">
+          For medical concerns or treatment-related questions, please consult your treating doctor.
+        </AppText>
+      </Notice>
 
       {error ? <Notice tone="warning">{errorMessage(error)}</Notice> : null}
 
       <FormField
         control={form.control}
         name="topic"
-        label="Topic (optional)"
-        placeholder="e.g. HRT dose, lab report"
+        label="Subject (Optional)"
+        placeholder="e.g. Doctor, staff, management"
         maxLength={150}
         returnKeyType="next"
       />
       <FormField
         control={form.control}
         name="message"
-        label="Your question"
+        label="Your Concern"
+        placeholder="Describe your concern…"
         multiline
         maxLength={4000}
         counter={4000}
-        hint="Your name and phone are added for you."
+        hint="Your name and phone number are automatically included."
       />
     </Screen>
   );
@@ -173,32 +167,33 @@ const styles = StyleSheet.create({
   hero: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
+    gap: space.lg,
     marginTop: space.sm,
     padding: space.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.primary,
   },
-  heroAvatar: {
-    width: 52,
-    height: 52,
+  heroIcon: {
+    width: 60,
+    height: 60,
     borderRadius: radius.pill,
     backgroundColor: colors.onPrimarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  heroDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.onPrimarySoft },
   heroText: { color: colors.textInverse },
   heroMuted: { color: colors.textInverseMuted },
-  steps: { gap: space.md },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  stepIcon: {
-    width: 36,
-    height: 36,
+  privacy: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  privacyIcon: {
+    width: 52,
+    height: 52,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  privacyDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
   sent: { alignItems: 'stretch', gap: space.lg, paddingTop: space.xl },
   sentIcon: {
     alignSelf: 'center',

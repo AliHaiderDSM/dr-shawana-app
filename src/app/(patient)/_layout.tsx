@@ -31,7 +31,7 @@ export default function PatientLayout() {
       <Stack.Screen name="requests/index" options={{ title: 'My requests' }} />
       <Stack.Screen name="requests/[id]" options={{ title: 'Request' }} />
       <Stack.Screen name="contact" options={{ title: 'Contact the clinic' }} />
-      <Stack.Screen name="ask-doctor" options={{ title: 'Ask Dr. Shawana' }} />
+      <Stack.Screen name="ask-doctor" options={{ title: 'Share Your Concerns' }} />
       <Stack.Screen name="chats/info/[doctorId]" options={{ title: 'Doctor info' }} />
       <Stack.Screen name="profile-edit" options={{ title: 'Edit my details' }} />
       <Stack.Screen name="password" options={{ title: 'App password' }} />
