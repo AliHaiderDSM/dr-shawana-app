@@ -281,6 +281,15 @@ function Bubble({
             accessibilityActions={hold ? [{ name: 'longpress', label: 'Message options' }] : undefined}
             onAccessibilityAction={hold ? () => hold() : undefined}
           >
+            {me === 'doctor' && message.fromAdmin ? (
+              <AppText
+                variant="caption"
+                weight="semibold"
+                style={{ color: mine ? colors.textInverseMuted : colors.textMuted }}
+              >
+                Super Admin
+              </AppText>
+            ) : null}
             {message.replyTo ? (
               <Quote message={message.replyTo} mine={mine} me={me} otherLabel={otherLabel} />
             ) : null}

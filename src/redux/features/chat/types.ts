@@ -50,6 +50,7 @@ export interface ChatMessage {
   kind?: 'record_upload' | 'meeting' | null;
   meeting?: ChatMeeting | null;
   deleted?: boolean;
+  fromAdmin?: boolean;
   createdAt: string;
 }
 
