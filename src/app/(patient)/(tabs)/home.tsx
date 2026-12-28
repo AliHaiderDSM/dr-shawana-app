@@ -226,11 +226,6 @@ export default function HomeScreen() {
               icon={MessageSquarePlus}
               onPress={() => router.push('/ask-doctor')}
             />
-            <Button
-              label="Other requests to the clinic"
-              variant="ghost"
-              onPress={() => router.push('/contact')}
-            />
           </Card>
         </>
       )}

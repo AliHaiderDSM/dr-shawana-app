@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import {
   CheckCircle2,
-  ListChecks,
   Lock,
   MessageCircleQuestion,
   Reply,
@@ -146,15 +145,6 @@ export default function AskDoctorScreen() {
         ))}
       </Card>
 
-      <Notice tone="warning">
-        <AppText variant="label" weight="semibold">
-          Not for emergencies.
-        </AppText>
-        <AppText variant="label">
-          If you feel very unwell, call emergency services or go to the nearest hospital.
-        </AppText>
-      </Notice>
-
       {error ? <Notice tone="warning">{errorMessage(error)}</Notice> : null}
 
       <FormField
@@ -173,13 +163,6 @@ export default function AskDoctorScreen() {
         maxLength={4000}
         counter={4000}
         hint="Your name and phone are added for you."
-      />
-
-      <Button
-        label="My questions and replies"
-        icon={ListChecks}
-        variant="secondary"
-        onPress={() => router.push('/requests')}
       />
     </Screen>
   );
