@@ -41,6 +41,7 @@ export const REQUEST_CATEGORY_LABELS: Record<RequestCategory, string> = {
   profile_correction: 'Correct my details',
   general: 'General question',
   other: 'Other',
+  ask_doctor: 'Ask Dr. Shawana',
 };
 
 export const MODE_LABELS = { online: 'Online consultation', physical: 'Clinic visit' } as const;

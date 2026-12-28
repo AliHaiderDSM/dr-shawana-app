@@ -18,7 +18,6 @@ import { colors, radius, space } from '@/theme/tokens';
 import {
   type ManagementRequest,
   REQUEST_CATEGORIES,
-  type RequestCategory,
   useCreateRequestMutation,
 } from '@/redux/features/management-requests';
 
@@ -80,7 +79,7 @@ export default function ContactScreen() {
   useEffect(() => {
     const category = params.category;
     if (category && (REQUEST_CATEGORIES as readonly string[]).includes(category)) {
-      form.setValue('category', category as RequestCategory);
+      form.setValue('category', category as (typeof REQUEST_CATEGORIES)[number]);
     }
     if (params.subject) form.setValue('subject', params.subject.slice(0, 150));
     if (params.message) form.setValue('message', params.message);

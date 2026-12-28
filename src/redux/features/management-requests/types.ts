@@ -7,7 +7,7 @@ export const REQUEST_CATEGORIES = [
   'general',
   'other',
 ] as const;
-export type RequestCategory = (typeof REQUEST_CATEGORIES)[number];
+export type RequestCategory = (typeof REQUEST_CATEGORIES)[number] | 'ask_doctor';
 
 export type RequestStatus = 'submitted' | 'in_review' | 'in_progress' | 'resolved' | 'closed';
 
