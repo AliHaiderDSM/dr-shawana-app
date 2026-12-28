@@ -118,15 +118,17 @@ export default function AskDoctorScreen() {
         </View>
       </View>
 
-      <Card style={styles.privacy}>
-        <View style={styles.privacyIcon}>
-          <Lock size={22} color={colors.primary} />
+      <Card>
+        <View style={styles.privacy}>
+          <View style={styles.privacyIcon}>
+            <Lock size={22} color={colors.primary} />
+          </View>
+          <View style={styles.privacyDivider} />
+          <AppText variant="label" weight="semibold" style={styles.flex}>
+            Report concerns about doctors, staff, management or services confidentially, and view responses
+            under My requests.
+          </AppText>
         </View>
-        <View style={styles.privacyDivider} />
-        <AppText variant="label" weight="semibold" style={styles.flex}>
-          Report concerns about doctors, staff, management or services confidentially, and view responses
-          under My requests.
-        </AppText>
       </Card>
 
       <Notice>
