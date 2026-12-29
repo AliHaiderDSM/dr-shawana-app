@@ -217,12 +217,12 @@ export default function HomeScreen() {
           ) : null}
 
           <Card>
-            <AppText weight="semibold">A question for Dr. Shawana?</AppText>
+            <AppText weight="semibold">Direct Access to Dr. Shawana</AppText>
             <AppText tone="muted" variant="label">
-              Ask her privately. She reads it and replies here in the app.
+              Share your concerns about our doctors or management directly with Dr. Shawana.
             </AppText>
             <Button
-              label="Ask Dr. Shawana"
+              label="Share Your Concern"
               icon={MessageSquarePlus}
               onPress={() => router.push('/ask-doctor')}
             />
