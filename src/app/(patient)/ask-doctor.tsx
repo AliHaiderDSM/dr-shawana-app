@@ -28,8 +28,8 @@ const DEFAULT_SUBJECT = 'Concern for Dr. Shawana';
 
 const STEPS = [
   { icon: MessageSquareText, text: 'Tell us about a doctor, staff, management or service.' },
-  { icon: Lock, text: 'Only Dr. Shawana and her team read it, in confidence.' },
-  { icon: Reply, text: 'Their reply comes here in the app, under My requests.' },
+  { icon: Lock, text: 'Only Dr. Shawana reads it, in confidence.' },
+  { icon: Reply, text: 'Her reply comes here in the app, under My requests.' },
 ];
 
 const schema = z.object({
@@ -54,7 +54,7 @@ function Sent({ request, onAnother }: { request: ManagementRequest; onAnother: (
         Concern sent to Dr. Shawana
       </AppText>
       <AppText tone="muted" center>
-        Dr. Shawana and her team will read it and reply here in the app. Keep this number for reference.
+        Dr. Shawana will read it and reply here in the app. Keep this number for reference.
       </AppText>
       <Card style={styles.sentCard}>
         <AppText variant="caption" tone="muted">
@@ -125,7 +125,7 @@ export default function AskDoctorScreen() {
             Share Your Concerns
           </AppText>
           <AppText variant="caption" style={styles.heroMuted}>
-            Your complaint goes straight to Dr. Shawana and her team.
+            Your complaint goes straight to Dr. Shawana.
           </AppText>
         </View>
       </View>
@@ -134,7 +134,7 @@ export default function AskDoctorScreen() {
         {STEPS.map(({ icon: Icon, text }, index) => (
           <View key={text} style={[styles.step, index > 0 && styles.stepDivided]}>
             <View style={styles.stepIcon}>
-              <Icon size={16} color={colors.primary} />
+              <Icon size={20} color={colors.primary} />
             </View>
             <AppText variant="label" style={styles.flex}>
               {text}
@@ -182,7 +182,9 @@ const styles = StyleSheet.create({
   heroIcon: {
     width: 40,
     height: 40,
-    borderRadius: radius.pill,
+    flexShrink: 0,
+    borderRadius: 20,
+    overflow: 'hidden',
     backgroundColor: colors.onPrimarySoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -192,14 +194,7 @@ const styles = StyleSheet.create({
   steps: { paddingVertical: space.xs },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   stepDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  stepIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  stepIcon: { width: 24, flexShrink: 0, alignItems: 'center' },
   sent: { alignItems: 'stretch', gap: space.lg, paddingTop: space.xl },
   sentIcon: {
     alignSelf: 'center',

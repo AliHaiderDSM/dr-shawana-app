@@ -219,7 +219,7 @@ export default function HomeScreen() {
           <Card>
             <AppText weight="semibold">A question for Dr. Shawana?</AppText>
             <AppText tone="muted" variant="label">
-              Ask her privately. Her team reads it and replies here in the app.
+              Ask her privately. She reads it and replies here in the app.
             </AppText>
             <Button
               label="Ask Dr. Shawana"
