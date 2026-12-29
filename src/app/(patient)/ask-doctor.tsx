@@ -1,6 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { CheckCircle2, Lock, MessageCircleWarning, Send } from 'lucide-react-native';
+import {
+  CheckCircle2,
+  Lock,
+  MessageCircleWarning,
+  MessageSquareText,
+  Reply,
+  Send,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
@@ -18,6 +25,12 @@ import { colors, radius, space } from '@/theme/tokens';
 import { type ManagementRequest, useCreateRequestMutation } from '@/redux/features/management-requests';
 
 const DEFAULT_SUBJECT = 'Concern for Dr. Shawana';
+
+const STEPS = [
+  { icon: MessageSquareText, text: 'Tell us about a doctor, staff, management or service.' },
+  { icon: Lock, text: 'Only Dr. Shawana and her team read it, in confidence.' },
+  { icon: Reply, text: 'Their reply comes here in the app, under My requests.' },
+];
 
 const schema = z.object({
   topic: z.string().trim().max(150, 'Keep the subject under 150 characters'),
@@ -105,40 +118,30 @@ export default function AskDoctorScreen() {
     >
       <View style={styles.hero}>
         <View style={styles.heroIcon}>
-          <MessageCircleWarning size={30} color={colors.textInverse} />
+          <MessageCircleWarning size={22} color={colors.textInverse} />
         </View>
-        <View style={styles.heroDivider} />
         <View style={styles.flex}>
-          <AppText variant="title" accessibilityRole="header" style={styles.heroText}>
+          <AppText variant="subheading" weight="bold" accessibilityRole="header" style={styles.heroText}>
             Share Your Concerns
           </AppText>
-          <AppText variant="label" style={styles.heroMuted}>
-            Share your complaints directly with Dr. Shawana and her team.
+          <AppText variant="caption" style={styles.heroMuted}>
+            Your complaint goes straight to Dr. Shawana and her team.
           </AppText>
         </View>
       </View>
 
-      <Card>
-        <View style={styles.privacy}>
-          <View style={styles.privacyIcon}>
-            <Lock size={22} color={colors.primary} />
+      <Card style={styles.steps}>
+        {STEPS.map(({ icon: Icon, text }, index) => (
+          <View key={text} style={[styles.step, index > 0 && styles.stepDivided]}>
+            <View style={styles.stepIcon}>
+              <Icon size={16} color={colors.primary} />
+            </View>
+            <AppText variant="label" style={styles.flex}>
+              {text}
+            </AppText>
           </View>
-          <View style={styles.privacyDivider} />
-          <AppText variant="label" weight="semibold" style={styles.flex}>
-            Report concerns about doctors, staff, management or services confidentially, and view responses
-            under My requests.
-          </AppText>
-        </View>
+        ))}
       </Card>
-
-      <Notice>
-        <AppText variant="label" weight="semibold">
-          This section is intended for complaints only.
-        </AppText>
-        <AppText variant="label">
-          For medical concerns or treatment-related questions, please consult your treating doctor.
-        </AppText>
-      </Notice>
 
       {error ? <Notice tone="warning">{errorMessage(error)}</Notice> : null}
 
@@ -169,33 +172,34 @@ const styles = StyleSheet.create({
   hero: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.lg,
+    gap: space.md,
     marginTop: space.sm,
-    padding: space.lg,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.primary,
   },
   heroIcon: {
-    width: 60,
-    height: 60,
+    width: 40,
+    height: 40,
     borderRadius: radius.pill,
     backgroundColor: colors.onPrimarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.onPrimarySoft },
   heroText: { color: colors.textInverse },
   heroMuted: { color: colors.textInverseMuted },
-  privacy: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  privacyIcon: {
-    width: 52,
-    height: 52,
+  steps: { paddingVertical: space.xs },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
+  stepDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  stepIcon: {
+    width: 32,
+    height: 32,
     borderRadius: radius.pill,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  privacyDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
   sent: { alignItems: 'stretch', gap: space.lg, paddingTop: space.xl },
   sentIcon: {
     alignSelf: 'center',
