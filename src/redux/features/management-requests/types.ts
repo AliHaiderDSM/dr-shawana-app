@@ -23,7 +23,13 @@ export interface ManagementRequest {
   branch: { name: string };
   createdAt: string;
   updatedAt: string;
-  history?: { status: RequestStatus; note: string | null; byPatient: boolean; at: string }[];
+  history?: {
+    status: RequestStatus;
+    note: string | null;
+    message: string | null;
+    byPatient: boolean;
+    at: string;
+  }[];
 }
 
 export interface NewRequestInput {

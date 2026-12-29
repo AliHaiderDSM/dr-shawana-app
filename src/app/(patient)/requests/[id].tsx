@@ -172,6 +172,16 @@ function HistoryList({ history }: { history: NonNullable<ManagementRequest['hist
                     {formatDateTime(h.at)} · {h.byPatient ? 'You' : 'Clinic'}
                   </AppText>
                   {h.note ? <AppText variant="label">{h.note}</AppText> : null}
+                  {h.message ? (
+                    <View style={[styles.said, h.byPatient ? styles.saidMine : styles.saidClinic]}>
+                      <AppText variant="caption" tone="muted" weight="semibold">
+                        {h.byPatient ? 'Your message' : 'Reply'}
+                      </AppText>
+                      <AppText variant="label" selectable>
+                        {h.message}
+                      </AppText>
+                    </View>
+                  ) : null}
                 </View>
               </View>
             );
@@ -341,4 +351,13 @@ const styles = StyleSheet.create({
   },
   railLine: { flex: 1, width: 2, marginTop: space.xxs, backgroundColor: colors.border },
   timelineBody: { gap: space.xs, paddingBottom: space.md, alignItems: 'flex-start' },
+  said: {
+    alignSelf: 'stretch',
+    gap: space.xxs,
+    padding: space.sm,
+    borderRadius: radius.md,
+    borderLeftWidth: 3,
+  },
+  saidMine: { backgroundColor: colors.surfaceMuted, borderLeftColor: colors.border },
+  saidClinic: { backgroundColor: colors.primarySoft, borderLeftColor: colors.primary },
 });

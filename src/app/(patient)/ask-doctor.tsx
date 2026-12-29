@@ -114,6 +114,9 @@ export default function AskDoctorScreen() {
           <AppText variant="caption" style={styles.heroQuote}>
             “I’m here to listen. Your trust means everything to me.”
           </AppText>
+          <AppText variant="caption" weight="semibold" style={styles.heroAuthor}>
+            — Dr. Shawana Mufti
+          </AppText>
         </View>
       </View>
 
@@ -174,6 +177,7 @@ const styles = StyleSheet.create({
   },
   heroText: { color: colors.textInverse },
   heroQuote: { color: colors.textInverseMuted, fontStyle: 'italic' },
+  heroAuthor: { color: colors.textInverse, textAlign: 'right', marginTop: space.xxs },
   privacy: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   sent: { alignItems: 'stretch', gap: space.lg, paddingTop: space.xl },
   sentIcon: {

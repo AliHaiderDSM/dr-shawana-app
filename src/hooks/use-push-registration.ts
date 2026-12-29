@@ -28,6 +28,12 @@ export function usePushRegistration() {
           );
           return;
         }
+        if (data.type === 'request') {
+          if (typeof data.requestId === 'string') {
+            router.push({ pathname: '/requests/[id]', params: { id: data.requestId } });
+          }
+          return;
+        }
         if (data.type !== 'chat') return;
         if (typeof data.doctorId === 'string') {
           router.push({ pathname: '/chats/[doctorId]', params: { doctorId: data.doctorId } });
