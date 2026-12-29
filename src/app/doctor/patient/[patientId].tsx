@@ -362,6 +362,7 @@ function FollowupChangeNote({ change }: { change: FollowupChange | null | undefi
 function FollowUpDate({ file }: { file: PatientFile }) {
   const latest = file.prescriptions[0];
   const [picking, setPicking] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [save, saveState] = useSaveDoctorFollowUpMutation();
   if (!latest) return null;
 
@@ -377,12 +378,24 @@ function FollowUpDate({ file }: { file: PatientFile }) {
   return (
     <View style={[styles.planSection, styles.planPanel]}>
       <View style={styles.between}>
-        <View style={styles.sectionTitle}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={`Follow up date, ${latest.followupDate ? formatDate(latest.followupDate) : 'not set'}`}
+          onPress={() => setExpanded((v) => !v)}
+          hitSlop={6}
+          style={styles.sectionTitle}
+        >
           <CalendarClock size={icon.md} color={colors.primary} />
           <AppText weight="semibold" accessibilityRole="header">
             Follow up date
           </AppText>
-        </View>
+          {expanded ? (
+            <ChevronUp size={icon.sm} color={colors.textMuted} />
+          ) : (
+            <ChevronDown size={icon.sm} color={colors.textMuted} />
+          )}
+        </Pressable>
         {latest.editable ? (
           <Pressable
             accessibilityRole="button"
@@ -398,21 +411,23 @@ function FollowUpDate({ file }: { file: PatientFile }) {
           </Pressable>
         ) : null}
       </View>
-      <View style={styles.followBody}>
-        <AppText variant="subheading" tone={latest.followupDate ? undefined : 'muted'}>
-          {latest.followupDate ? formatDate(latest.followupDate) : 'Not set'}
-        </AppText>
-        <AppText variant="caption" tone="muted">
-          From prescription #{latest.prescriptionNo} · {formatDate(latest.date)}
-        </AppText>
-        <Source verb="Prescribed by" doctor={latest.doctor} branch={latest.branch} />
-        <FollowupChangeNote change={latest.followupChange} />
-        {latest.editable ? null : (
-          <AppText variant="caption" tone="muted">
-            Only the doctor who wrote this prescription can change it.
+      {expanded ? (
+        <View style={styles.followBody}>
+          <AppText variant="subheading" tone={latest.followupDate ? undefined : 'muted'}>
+            {latest.followupDate ? formatDate(latest.followupDate) : 'Not set'}
           </AppText>
-        )}
-      </View>
+          <AppText variant="caption" tone="muted">
+            From prescription #{latest.prescriptionNo} · {formatDate(latest.date)}
+          </AppText>
+          <Source verb="Prescribed by" doctor={latest.doctor} branch={latest.branch} />
+          <FollowupChangeNote change={latest.followupChange} />
+          {latest.editable ? null : (
+            <AppText variant="caption" tone="muted">
+              Only the doctor who wrote this prescription can change it.
+            </AppText>
+          )}
+        </View>
+      ) : null}
       {picking ? (
         <DatePickerModal
           visible
@@ -436,7 +451,6 @@ function PlanOfTreatment({ file }: { file: PatientFile }) {
     );
   return (
     <View style={styles.planSections}>
-      <FollowUpDate file={file} />
       {planSections(file).map((section) => {
         const Icon = section.icon;
         const expanded = open.includes(section.focus);
@@ -512,6 +526,7 @@ function PlanOfTreatment({ file }: { file: PatientFile }) {
         );
       })}
       <EducationalResources file={file} />
+      <FollowUpDate file={file} />
     </View>
   );
 }
