@@ -1,13 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import {
-  CheckCircle2,
-  Lock,
-  MessageCircleWarning,
-  MessageSquareText,
-  Reply,
-  Send,
-} from 'lucide-react-native';
+import { CheckCircle2, MessageCircleWarning, Send, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
@@ -25,12 +18,6 @@ import { colors, radius, space } from '@/theme/tokens';
 import { type ManagementRequest, useCreateRequestMutation } from '@/redux/features/management-requests';
 
 const DEFAULT_SUBJECT = 'Concern for Dr. Shawana';
-
-const STEPS = [
-  { icon: MessageSquareText, text: 'Tell us about a doctor, staff, management or service.' },
-  { icon: Lock, text: 'Only Dr. Shawana reads it, in confidence.' },
-  { icon: Reply, text: 'Her reply comes here in the app, under My requests.' },
-];
 
 const schema = z.object({
   topic: z.string().trim().max(150, 'Keep the subject under 150 characters'),
@@ -124,23 +111,19 @@ export default function AskDoctorScreen() {
           <AppText variant="subheading" weight="bold" accessibilityRole="header" style={styles.heroText}>
             Share Your Concerns
           </AppText>
-          <AppText variant="caption" style={styles.heroMuted}>
-            Your complaint goes straight to Dr. Shawana.
+          <AppText variant="caption" style={styles.heroQuote}>
+            “I’m here to listen. Your trust means everything to me.”
           </AppText>
         </View>
       </View>
 
-      <Card style={styles.steps}>
-        {STEPS.map(({ icon: Icon, text }, index) => (
-          <View key={text} style={[styles.step, index > 0 && styles.stepDivided]}>
-            <View style={styles.stepIcon}>
-              <Icon size={20} color={colors.primary} />
-            </View>
-            <AppText variant="label" style={styles.flex}>
-              {text}
-            </AppText>
-          </View>
-        ))}
+      <Card>
+        <View style={styles.privacy}>
+          <ShieldCheck size={20} color={colors.primary} />
+          <AppText variant="label" style={styles.flex}>
+            Your chats are private and confidential.
+          </AppText>
+        </View>
       </Card>
 
       {error ? <Notice tone="warning">{errorMessage(error)}</Notice> : null}
@@ -190,11 +173,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroText: { color: colors.textInverse },
-  heroMuted: { color: colors.textInverseMuted },
-  steps: { paddingVertical: space.xs },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
-  stepDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  stepIcon: { width: 24, flexShrink: 0, alignItems: 'center' },
+  heroQuote: { color: colors.textInverseMuted, fontStyle: 'italic' },
+  privacy: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   sent: { alignItems: 'stretch', gap: space.lg, paddingTop: space.xl },
   sentIcon: {
     alignSelf: 'center',
