@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { FlaskConical, NotebookPen, Pill, ScanLine, Stethoscope } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
 import { HowToUseBox } from '@/components/prescription-sections';
 import { AppText } from '@/components/ui/app-text';
@@ -68,7 +68,13 @@ function Tabs({
   onChange: (next: Section) => void;
 }) {
   return (
-    <View style={styles.tabs} accessibilityRole="tablist">
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={styles.tabsScroll}
+      contentContainerStyle={styles.tabs}
+      accessibilityRole="tablist"
+    >
       {SECTIONS.map((s) => {
         const on = s.key === value;
         const Icon = s.icon;
@@ -93,7 +99,7 @@ function Tabs({
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -265,20 +271,19 @@ export default function TreatmentPlanScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   howToUse: { marginTop: space.xs },
+  tabsScroll: { flexGrow: 0, borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
   tabs: {
-    flexDirection: 'row',
+    flexGrow: 1,
     padding: space.xs,
     gap: space.xs,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceMuted,
   },
   tab: {
-    flex: 1,
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.xxs,
-    paddingHorizontal: space.xxs,
+    paddingHorizontal: space.sm,
     minHeight: 40,
     borderRadius: radius.sm,
   },
