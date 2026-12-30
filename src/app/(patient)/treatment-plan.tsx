@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { FlaskConical, NotebookPen, Pill, Stethoscope } from 'lucide-react-native';
+import { FlaskConical, NotebookPen, Pill, ScanLine, Stethoscope } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/feedback/states';
@@ -11,12 +11,11 @@ import { Screen } from '@/components/ui/screen';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useRefresh } from '@/hooks/use-refresh';
 import { formatDay } from '@/lib/format';
-import { groupHowToUse } from '@/lib/prescription-blocks';
 import { htmlToMarkup } from '@/lib/rich-text';
 import { colors, icon, radius, shadow, space } from '@/theme/tokens';
 import { type TreatmentPlan, useGetTreatmentPlansQuery } from '@/redux/features/prescriptions';
 
-type Section = 'plan' | 'medicines' | 'blood_work';
+type Section = 'plan' | 'medicines' | 'blood_work' | 'imaging';
 
 const SECTIONS: { key: Section; label: string; icon: typeof Pill; empty: string }[] = [
   {
@@ -37,16 +36,24 @@ const SECTIONS: { key: Section; label: string; icon: typeof Pill; empty: string 
     icon: FlaskConical,
     empty: 'Blood tests your doctor asks for show here.',
   },
+  {
+    key: 'imaging',
+    label: 'Imaging',
+    icon: ScanLine,
+    empty: 'Scans your doctor asks for show here.',
+  },
 ];
+
+const ORDER: Section[] = ['plan', 'medicines', 'blood_work', 'imaging'];
 
 const written = (plan: TreatmentPlan) => Boolean(htmlToMarkup(plan.plan).trim());
 
-const inSection = (plan: TreatmentPlan, section: Section) =>
-  section === 'plan'
-    ? written(plan)
-    : section === 'medicines'
-      ? plan.medicines.length > 0
-      : plan.bloodWork.length > 0;
+const inSection = (plan: TreatmentPlan, section: Section) => {
+  if (section === 'plan') return written(plan);
+  if (section === 'medicines') return plan.medicines.length > 0;
+  if (section === 'blood_work') return plan.bloodWork.length > 0;
+  return (plan.imaging ?? []).length > 0;
+};
 
 const wasEdited = (plan: TreatmentPlan) =>
   new Date(plan.updatedAt).getTime() - new Date(plan.createdAt).getTime() > 5000;
@@ -132,7 +139,11 @@ function Entry({
   );
 }
 
-function ItemList({ items }: { items: { name: string; detail?: string | null }[] }) {
+function ItemList({
+  items,
+}: {
+  items: { name: string; detail?: string | null; howToUse?: string | null }[];
+}) {
   return (
     <View>
       {items.map((item, index) => (
@@ -145,6 +156,11 @@ function ItemList({ items }: { items: { name: string; detail?: string | null }[]
                 {item.detail}
               </AppText>
             ) : null}
+            {item.howToUse?.trim() ? (
+              <View style={styles.howToUse}>
+                <HowToUseBox lines={[item.howToUse.trim()]} />
+              </View>
+            ) : null}
           </View>
         </View>
       ))}
@@ -156,18 +172,18 @@ function SectionBody({ plan, section }: { plan: TreatmentPlan; section: Section 
   if (section === 'plan') return <RichTextView html={plan.plan} />;
   if (section === 'medicines')
     return (
-      <View style={styles.medicines}>
-        <ItemList items={plan.medicines.map((m) => ({ name: m.name, detail: m.dose }))} />
-        <HowToUseBox lines={groupHowToUse(plan.medicines)} />
-      </View>
+      <ItemList
+        items={plan.medicines.map((m) => ({ name: m.name, detail: m.dose, howToUse: m.instructions }))}
+      />
     );
+  if (section === 'imaging')
+    return <ItemList items={(plan.imaging ?? []).map((i) => ({ name: i.name, detail: i.groupName }))} />;
   return <ItemList items={plan.bloodWork.map((b) => ({ name: b.name, detail: b.groupName }))} />;
 }
 
 function firstSection(plan: TreatmentPlan | undefined, plans: TreatmentPlan[]): Section {
-  const order: Section[] = ['plan', 'medicines', 'blood_work'];
-  if (plan) return order.find((s) => inSection(plan, s)) ?? 'plan';
-  return order.find((s) => plans.some((p) => inSection(p, s))) ?? 'plan';
+  if (plan) return ORDER.find((s) => inSection(plan, s)) ?? 'plan';
+  return ORDER.find((s) => plans.some((p) => inSection(p, s))) ?? 'plan';
 }
 
 function Plans({ plans, planId }: { plans: TreatmentPlan[]; planId: string | undefined }) {
@@ -178,6 +194,7 @@ function Plans({ plans, planId }: { plans: TreatmentPlan[]; planId: string | und
       plan: plans.filter((p) => inSection(p, 'plan')).length,
       medicines: plans.filter((p) => inSection(p, 'medicines')).length,
       blood_work: plans.filter((p) => inSection(p, 'blood_work')).length,
+      imaging: plans.filter((p) => inSection(p, 'imaging')).length,
     }),
     [plans],
   );
@@ -238,7 +255,7 @@ export default function TreatmentPlanScreen() {
         <EmptyState
           icon={NotebookPen}
           title="No plan yet"
-          message="When your doctor writes a plan of treatment, medicines or blood tests for you, they show here."
+          message="When your doctor writes a plan of treatment, medicines, blood tests or imaging for you, they show here."
         />
       )}
     </Screen>
@@ -247,7 +264,7 @@ export default function TreatmentPlanScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  medicines: { gap: space.sm },
+  howToUse: { marginTop: space.xs },
   tabs: {
     flexDirection: 'row',
     padding: space.xs,

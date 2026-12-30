@@ -25,6 +25,7 @@ export interface TreatmentPlan {
     instructions?: string | null;
   }[];
   bloodWork: { name: string; groupName: string }[];
+  imaging?: { name: string; groupName: string }[];
 }
 
 export interface PrescriptionItem {

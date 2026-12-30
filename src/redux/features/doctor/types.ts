@@ -135,11 +135,12 @@ export interface PlanOption {
 export interface PlanOptions {
   medicines: PlanOption[];
   bloodWork: PlanOption[];
+  imaging?: PlanOption[];
 }
 
 export interface PlanItem {
   catalogItemId: string;
-  kind: 'medicine' | 'blood_work';
+  kind: 'medicine' | 'blood_work' | 'imaging';
   category: string;
   groupName: string;
   name: string;

@@ -10,6 +10,8 @@ import { colors, icon, space } from '@/theme/tokens';
 const SECTIONS = [
   { category: 'medicine', title: 'Medicines' },
   { category: 'supplement', title: 'Supplements' },
+  { category: 'bhrt', title: 'BHRT' },
+  { category: 'glp', title: 'GLP-1' },
 ] as const;
 
 function groupItems(items: MedicineItem[]) {
@@ -23,7 +25,7 @@ function VisitHead({ visit }: { visit: MedicineVisit }) {
     <View style={styles.flex}>
       <AppText weight="semibold">{formatDay(visit.date)}</AppText>
       <AppText variant="label" tone="muted">
-        Prescription #{visit.prescriptionNo}
+        {visit.source === 'plan' ? 'Plan of treatment' : `Prescription #${visit.prescriptionNo}`}
         {visit.doctor ? ` · ${visit.doctor}` : ''}
       </AppText>
     </View>
@@ -36,7 +38,7 @@ export function MedicineVisitCard({ visit, onOpen }: { visit: MedicineVisit; onO
       {onOpen ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Prescription of ${formatDay(visit.date)}`}
+          accessibilityLabel={`${visit.source === 'plan' ? 'Plan of treatment' : 'Prescription'} of ${formatDay(visit.date)}`}
           onPress={onOpen}
           style={styles.head}
         >

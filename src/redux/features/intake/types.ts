@@ -33,8 +33,11 @@ export interface MedicineItem {
 }
 
 export interface MedicineVisit {
-  prescriptionId: string;
-  prescriptionNo: number;
+  key: string;
+  source: 'prescription' | 'plan';
+  planId: string | null;
+  prescriptionId: string | null;
+  prescriptionNo: number | null;
   date: string;
   doctor: string | null;
   diagnosis: string | null;

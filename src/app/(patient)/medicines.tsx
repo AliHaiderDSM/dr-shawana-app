@@ -13,7 +13,7 @@ export default function MedicinesScreen() {
   return (
     <ListScreen
       data={medicines.data}
-      keyExtractor={(v) => v.prescriptionId}
+      keyExtractor={(v) => v.key}
       isLoading={medicines.isLoading}
       error={medicines.error}
       refreshing={refreshing}
@@ -22,19 +22,26 @@ export default function MedicinesScreen() {
       header={
         medicines.data?.length ? (
           <AppText tone="muted" variant="label">
-            Medicines and supplements from every visit, newest first. Tap a visit to see the full
-            prescription.
+            Medicines from your prescriptions and your doctor’s plan, newest first. Tap one to see the full
+            prescription or plan.
           </AppText>
         ) : null
       }
       renderItem={({ item }) => (
-        <MedicineVisitCard visit={item} onOpen={() => router.push(`/prescriptions/${item.prescriptionId}`)} />
+        <MedicineVisitCard
+          visit={item}
+          onOpen={() =>
+            item.planId
+              ? router.push({ pathname: '/treatment-plan', params: { planId: item.planId } })
+              : router.push(`/prescriptions/${item.prescriptionId}`)
+          }
+        />
       )}
       empty={
         <EmptyState
           icon={Pill}
           title="No medicines yet"
-          message="Medicines and supplements your doctor prescribes will show here after each visit."
+          message="Medicines your doctor prescribes or adds to your plan will show here."
         />
       }
     />

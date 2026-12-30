@@ -18,17 +18,22 @@ import {
 
 const NEW_PLAN = 'new';
 
-type Focus = 'plan' | 'medicines' | 'blood_work';
+type Focus = 'plan' | 'medicines' | 'blood_work' | 'imaging';
 
 const COPY: Record<Focus | 'all', { title: string; add: string; empty: string }> = {
   all: {
     title: 'Plan of treatment',
     add: 'Add plan',
-    empty: 'Write the plan or tick a medicine or blood test.',
+    empty: 'Write the plan or tick a medicine, blood test or imaging.',
   },
   plan: { title: 'Plan of treatment', add: 'Add plan', empty: 'Write the plan of treatment first.' },
-  medicines: { title: 'Medicines', add: 'Add medicines', empty: 'Tick at least one medicine.' },
+  medicines: {
+    title: 'Medicines',
+    add: 'Add medicines',
+    empty: 'Tick at least one medicine or imaging.',
+  },
   blood_work: { title: 'Blood work', add: 'Add blood tests', empty: 'Tick at least one blood test.' },
+  imaging: { title: 'Imaging', add: 'Add imaging', empty: 'Tick at least one imaging.' },
 };
 
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
@@ -50,6 +55,7 @@ function PlanEditor({
   const showText = !focus || focus === 'plan';
   const showMedicines = !focus || focus === 'medicines';
   const showBloodWork = !focus || focus === 'blood_work';
+  const showImaging = !focus || focus === 'medicines' || focus === 'imaging';
   const initialIds = (existing?.items ?? []).map((i) => i.catalogItemId);
   const [ids, setIds] = useState<string[]>(initialIds);
   const options = useGetDoctorPlanOptionsQuery();
@@ -115,6 +121,17 @@ function PlanEditor({
           loading={options.isLoading}
           onToggle={toggle}
           defaultOpen={focus === 'blood_work'}
+        />
+      ) : null}
+      {showImaging ? (
+        <PlanItemPicker
+          title="Imaging"
+          addLabel="Add imaging"
+          options={options.data?.imaging ?? []}
+          selected={ids}
+          loading={options.isLoading}
+          onToggle={toggle}
+          defaultOpen={focus === 'imaging'}
         />
       ) : null}
     </RichTextEditor>

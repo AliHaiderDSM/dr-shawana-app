@@ -16,7 +16,7 @@ export default function DoctorPatientMedicinesScreen() {
       {name ? <Stack.Screen options={{ title: name }} /> : null}
       <ListScreen
         data={medicines.data}
-        keyExtractor={(v) => v.prescriptionId}
+        keyExtractor={(v) => v.key}
         isLoading={medicines.isLoading}
         error={medicines.error}
         refreshing={refreshing}
@@ -25,7 +25,7 @@ export default function DoctorPatientMedicinesScreen() {
         header={
           medicines.data?.length ? (
             <AppText tone="muted" variant="label">
-              Medicines and supplements from every prescription, newest first.
+              Medicines from every prescription and plan of treatment, newest first.
             </AppText>
           ) : null
         }

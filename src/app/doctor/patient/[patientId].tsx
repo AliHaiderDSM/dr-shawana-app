@@ -20,6 +20,7 @@ import {
   Plus,
   Ruler,
   Scale,
+  ScanLine,
   Smartphone,
   Stethoscope,
   Tags,
@@ -79,7 +80,7 @@ const openRemarks = (consultationId: string, patientId: string) =>
 
 const hasPlan = (html: string | null) => Boolean(htmlToMarkup(html).trim());
 
-type PlanFocus = 'plan' | 'medicines' | 'blood_work';
+type PlanFocus = 'plan' | 'medicines' | 'blood_work' | 'imaging';
 
 const openTreatmentPlan = (planId: string, patientId: string, focus: PlanFocus) =>
   router.push({ pathname: '/doctor/treatment-plan/[planId]', params: { planId, patientId, focus } });
@@ -169,6 +170,12 @@ function planSections(file: PatientFile) {
       title: 'Blood work',
       icon: FlaskConical,
       entries: itemEntries(file, 'blood_work', 'blood_work', 'Blood work'),
+    },
+    {
+      focus: 'imaging' as const,
+      title: 'Imaging',
+      icon: ScanLine,
+      entries: itemEntries(file, 'imaging', 'imaging', 'Imaging'),
     },
   ];
 }
@@ -341,6 +348,7 @@ const EMPTY_PLAN_TEXT: Record<PlanFocus, string> = {
   plan: 'No plan of treatment yet.',
   medicines: 'No medicines added yet.',
   blood_work: 'No blood tests added yet.',
+  imaging: 'No imaging added yet.',
 };
 
 function FollowupChangeNote({ change }: { change: FollowupChange | null | undefined }) {
