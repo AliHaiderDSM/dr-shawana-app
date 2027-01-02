@@ -29,7 +29,7 @@ describe('upload rules', () => {
     const base = { uri: 'file:///a', name: 'a.pdf', mimeType: 'application/pdf', size: 1000 };
     expect(validateFile(base)).toBeNull();
     expect(validateFile({ ...base, mimeType: 'image/heic' })).toMatch(/PDF or a photo/);
-    expect(validateFile({ ...base, size: MAX_UPLOAD_BYTES + 1 })).toMatch(/limit/);
+    expect(validateFile({ ...base, size: MAX_UPLOAD_BYTES + 1 })).toMatch(/must be 5 MB or smaller/);
   });
 });
 

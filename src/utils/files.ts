@@ -3,10 +3,13 @@ import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Alert } from 'react-native';
-import { formatSize } from '@/lib/format';
 import type { UploadableFile } from '@/types/api';
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MB = 1024 * 1024;
+
+export const MAX_UPLOAD_BYTES = 5 * MB;
+
+export const MAX_UPLOAD_LABEL = `${MAX_UPLOAD_BYTES / MB} MB`;
 
 export const MAX_UPLOAD_FILES = 5;
 
@@ -67,7 +70,7 @@ export function validateFile(file: UploadableFile) {
     return 'Choose a PDF or a photo (JPG, PNG or WebP).';
   }
   if (file.size !== null && file.size > MAX_UPLOAD_BYTES) {
-    return `This file is ${formatSize(file.size)}. The limit is ${formatSize(MAX_UPLOAD_BYTES)}.`;
+    return `${file.name} is ${(file.size / MB).toFixed(2)} MB. Each file must be ${MAX_UPLOAD_LABEL} or smaller.`;
   }
   return null;
 }

@@ -1,4 +1,5 @@
 import type { BaseQueryApi, FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
+import { File } from 'expo-file-system';
 import { createUploadTask, FileSystemUploadType } from 'expo-file-system/legacy';
 import { API_URL } from '@/lib/config';
 import type { UploadableFile } from '@/types/api';
@@ -78,6 +79,37 @@ async function singleUpload(
   }
 }
 
+const headerValue = (value: string) => value.replace(/[\r\n]/g, ' ').replace(/"/g, '%22');
+
+async function multipartBody(boundary: string, upload: UploadArgs['upload']) {
+  const encoder = new TextEncoder();
+  const parts: Uint8Array[] = [];
+  for (const [key, value] of Object.entries(upload.fields ?? {})) {
+    parts.push(
+      encoder.encode(
+        `--${boundary}\r\ncontent-disposition: form-data; name="${headerValue(key)}"\r\n\r\n${value}\r\n`,
+      ),
+    );
+  }
+  for (const file of upload.files) {
+    parts.push(
+      encoder.encode(
+        `--${boundary}\r\ncontent-disposition: form-data; name="${headerValue(upload.field)}"; filename="${headerValue(file.name)}"\r\ncontent-type: ${file.mimeType}\r\n\r\n`,
+      ),
+      await new File(file.uri).bytes(),
+      encoder.encode('\r\n'),
+    );
+  }
+  parts.push(encoder.encode(`--${boundary}--\r\n`));
+  const body = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    body.set(part, offset);
+    offset += part.length;
+  }
+  return body;
+}
+
 async function multipartUpload(
   url: string,
   upload: UploadArgs['upload'],
@@ -92,20 +124,17 @@ async function multipartUpload(
     timedOut = true;
     controller.abort();
   }, UPLOAD_TIMEOUT_MS);
-  const form = new FormData();
-  for (const [key, value] of Object.entries(upload.fields ?? {})) form.append(key, value);
-  for (const file of upload.files) {
-    form.append(upload.field, {
-      uri: file.uri,
-      name: file.name,
-      type: file.mimeType,
-    } as unknown as Blob);
-  }
   try {
+    const boundary = `----dsm${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+    const body = await multipartBody(boundary, upload);
     const response = await fetch(`${API_URL}${url}`, {
       method: 'POST',
-      body: form,
-      headers: { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body,
+      headers: {
+        accept: 'application/json',
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
       signal: controller.signal,
     });
     const data = parse(await response.text());

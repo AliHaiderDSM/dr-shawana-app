@@ -17,8 +17,8 @@ import {
 } from '@/redux/features/documents';
 import type { UploadableFile } from '@/types/api';
 import {
-  MAX_UPLOAD_BYTES,
   MAX_UPLOAD_FILES,
+  MAX_UPLOAD_LABEL,
   pickDocumentFiles,
   pickImageFiles,
   validateFile,
@@ -126,8 +126,8 @@ export function UploadPanel() {
     <Card>
       <AppText variant="subheading">Add a report</AppText>
       <AppText variant="label" tone="muted">
-        PDF or photo, up to {MAX_UPLOAD_FILES} files, each up to {formatSize(MAX_UPLOAD_BYTES)}. Your doctor
-        sees them with your records.
+        PDF or photo, up to {MAX_UPLOAD_FILES} files, each up to {MAX_UPLOAD_LABEL}. Your doctor sees them
+        with your records.
       </AppText>
 
       {scanning ? (

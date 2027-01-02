@@ -78,7 +78,7 @@ export function refreshSession() {
 
 const isAuthCall = (args: Args) => {
   const url = typeof args === 'string' ? args : args.url;
-  return url.startsWith('/patient/auth/') || url.startsWith('/auth/');
+  return url.startsWith('/patient/auth/') || url.startsWith('/auth/') || url === '/app/login';
 };
 
 const baseQueryWithReauth: BaseQueryFn<Args, unknown, FetchBaseQueryError> = async (
